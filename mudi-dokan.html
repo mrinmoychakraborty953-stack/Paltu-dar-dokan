@@ -295,7 +295,7 @@ const ACC=[['shop','দোকানের নাম','text'],['owner','মাল
 function saveAcc(){D.acc=Object.fromEntries(ACC.map(([k])=>[k,$('acc_'+k).value.trim()]));save();show();say('অ্যাকাউন্টের তথ্য সেভ হয়েছে।')}
 V.set=()=>{
  if(sub==='acc')return `<button onclick="sub=false;show()">ফিরে যান</button><h2>অ্যাকাউন্ট</h2><button style="width:100%;text-align:left" onclick="sub='head';show()">হেডার সেটিং</button>`;
- if(sub==='head')return `<button onclick="sub='acc';show()">ফিরে যান</button><h2>হেডার সেটিং</h2>${ACC.map(([k,l,type])=>`<label>${l}<input id="acc_${k}" type="${type}" value="${esc((D.acc||{})[k]||'')}"></label>`).join('')}<button class="p" style="width:100%" onclick="saveAcc()">সেভ করুন</button>${headSet()}`;
+ if(sub==='head')return `<button onclick="sub='acc';show()">ফিরে যান</button><h2>হেডার সেটিং</h2>${ACC.map(([k,l,type])=>`<label>${l}<input id="acc_${k}" type="${type}" value="${esc((D.acc||{})[k]||'')}"></label>`).join('')}<button class="p" style="width:100%" onclick="saveAcc()">সেভ করুন</button>${headSet()}${webSet()}`;
  if(sub==='page')return pageSet();
  if(sub==='online')return onlineSet();
  if(sub!==2)return tabPage()+(sub?'':`<button style="width:100%;text-align:left" onclick="sub='page';show()">পেজ সেটিং</button><button style="width:100%;text-align:left;margin-top:8px" onclick="sub='online';show()">অনলাইন দোকান সেটিং</button>`);
@@ -411,7 +411,7 @@ async function publish(){
  const o=D.online;
  const products=D.items.filter(i=>i.stock>0).flatMap(i=>[{n:i.unit,f:1,price:i.price,mrp:i.mrp},...(i.alt||[])].map((u,k)=>({id:i.id,k,f:u.f,name:i.name,unit:u.n||'',price:u.price,mrp:u.mrp||0,sym:i.curOn!==false,photo:(i.photos||[]).find(Boolean)||''})).filter(u=>u.f<=i.stock));
  const skip=['wa',...(o.delivery?[]:['area','fee','time'])];
- const body=JSON.stringify({open:!!o.open,delivery:!!o.delivery,shop:(D.acc||{}).shop||'',cur:D.cur||'৳',lines:ONLINE.filter(([k])=>!skip.includes(k)&&o[k]).map(([k,l])=>l.split(' (')[0]+': '+o[k]),products});
+ const body=JSON.stringify({open:!!o.open,delivery:!!o.delivery,shop:(D.acc||{}).shop||'',look:D.web||{},cur:D.cur||'৳',lines:ONLINE.filter(([k])=>!skip.includes(k)&&o[k]).map(([k,l])=>l.split(' (')[0]+': '+o[k]),products});
  if(body==lastSent)return;
  await api('/shop/info',await token(),{method:'PUT',body});lastSent=body;
 }
@@ -539,6 +539,10 @@ function shrink(f,done){
 }
 function paintHead(){const h=D.hd||{},y=$('hd').style;y.color=h.c||'';y.background=h.bg||'';y.textAlign=h.al||'';y.fontSize=h.fs?h.fs+'px':'';y.minHeight=+h.h?h.h+'px':''}
 function setHead(k,v){if(k)(D.hd=D.hd||{})[k]=v;else delete D.hd;say('হেডার সেটিং সেভ হয়েছে।');save();paintHead();fit();if(!k)document.querySelectorAll('[data-hd]').forEach(e=>e.value=e.dataset.hd)}
+const WEB=[['hbg','হেডার ও বাটনের রং','#a3172b'],['htc','হেডার ও বাটনের লেখার রং','#ffffff'],['bg','পেজের ব্যাকগ্রাউন্ড','#f6f5f2'],['tc','পেজের লেখার রং','#1d2430']];
+function setWeb(k,v){(D.web=D.web||{})[k]=v;save();say('কাস্টমার পেজের রং সেভ হয়েছে।')}
+function resetWeb(){delete D.web;save();show();say('আগের রং ফিরে এসেছে।')}
+function webSet(){return `<h2>কাস্টমার পেজের রং</h2>${WEB.map(([k,l,d])=>`<label class="row"><span>${l}</span><input type="color" value="${esc((D.web||{})[k]||d)}" onchange="setWeb('${k}',this.value)"></label>`).join('')}<button onclick="resetWeb()">আগের রং ফিরিয়ে আনুন</button>`}
 function headSet(){
  const h=D.hd||{};
  const color=(k,l,d)=>`<label class="row"><span>${l}</span><input type="color" data-hd="${d}" value="${esc(h[k]||d)}" onchange="setHead('${k}',this.value)"></label>`;

@@ -7,7 +7,7 @@
 <style>
 body{font-family:'Hind Siliguri',sans-serif;margin:0 auto;max-width:560px;padding:12px;background:#f6f5f2;color:#1d2430}
 h1{background:#a3172b;color:#fff;padding:14px;border-radius:10px;font-size:22px;text-align:center}
-.r{display:flex;gap:10px;align-items:center;background:#fff;border-radius:10px;padding:8px;margin:6px 0}
+.r{color:#1d2430;display:flex;gap:10px;align-items:center;background:#fff;border-radius:10px;padding:8px;margin:6px 0}
 .r span{flex:1}.r img{width:56px;height:56px;object-fit:cover;border-radius:6px}
 input,textarea,button{font:inherit;padding:10px;border:1px solid #bbb;border-radius:8px;box-sizing:border-box}
 .r input{width:72px}form input,textarea,form button{width:100%;margin-top:8px}
@@ -49,6 +49,11 @@ const pickup=()=>!delivery||$('pickup').checked;
 function mode(){$('send').textContent=pickup()?'পণ্য বুক করুন':'অর্ডার পাঠান';$('addr').hidden=pickup();$('addr').required=!pickup()}
 const picked=()=>rows.map((p,i)=>({...p,n:num($('q'+i).value)})).filter(p=>p.n>0);
 const total=()=>Math.round(picked().reduce((a,p)=>a+p.price*p.n,0)*100)/100;
+function paint(l){
+ const set=(v,q,p)=>{if(/^#[0-9a-f]{6}$/i.test(v||''))document.querySelectorAll(q).forEach(e=>e.style[p]=v)};
+ set(l.bg,'body','background');set(l.tc,'body','color');
+ set(l.hbg,'h1,button','background');set(l.htc,'h1,button','color');
+}
 async function load(){
  if(!/^https:\/\/[\w.-]+\.(firebaseio\.com|firebasedatabase\.app)$/.test(DB))return $('info').textContent='লিঙ্কটি ঠিক নেই। দোকান থেকে নতুন লিঙ্ক নিন।';
  try{
@@ -57,7 +62,7 @@ async function load(){
   if(!d||!d.open)return $('info').textContent='এখন অনলাইন অর্ডার বন্ধ আছে।';
   $('shop').textContent=$('sname').textContent=d.shop||'অনলাইন দোকান';cur=d.cur||'৳';
   $('info').innerHTML=(d.lines||[]).map(esc).join('<br>');
-  rows=d.products||[];delivery=!!d.delivery;$('self').hidden=!delivery;mode();
+  paint(d.look||{});rows=d.products||[];delivery=!!d.delivery;$('self').hidden=!delivery;mode();
   if(!delivery)$('info').innerHTML+='<br><b>এখন ডেলিভারি বন্ধ। অর্ডার বুক করে দোকান থেকে নিয়ে যান।</b>';
   $('list').innerHTML=rows.map((p,i)=>`<div class="r">${String(p.photo||'').startsWith('data:image/')?`<img src="${esc(p.photo)}" alt="">`:''}<span>${esc(p.name)}<br><small>${p.sym?esc(cur):''}${bn(p.price)}${p.unit?' / '+esc(p.unit):''}${p.mrp>p.price?' · MRP '+bn(p.mrp):''}</small></span><div class="in"><input id="q${i}" inputmode="decimal" placeholder="কতটা${p.unit?' '+esc(p.unit):''}" aria-label="${esc(p.name)} পরিমাণ" oninput="byQty(${i})">${p.sym?`<input id="m${i}" inputmode="decimal" placeholder="কত ${esc(cur.trim())}" aria-label="${esc(p.name)} কত টাকার" oninput="byMoney(${i})">`:''}</div></div>`).join('');
   $('form').hidden=$('find').hidden=!rows.length;sum();
