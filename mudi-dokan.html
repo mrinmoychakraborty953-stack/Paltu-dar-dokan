@@ -364,9 +364,10 @@ function billCanvas(t){
  x.lines.forEach(l=>{add(l.name,I);add(`${amount(l.n,l.unit||'')}${l.price!=null?' × '+money(l.curOn,l.price)+' = '+money(l.curOn,l.price*l.n):''}`,I,false,'right');const d=off(l.mrp,l.price,l.n);if(d&&p.mrp)add('MRP '+money(l.curOn,l.mrp)+' · ছাড় '+money(l.curOn,d),H,false,'right')});
  const saved=x.lines.reduce((a,l)=>a+off(l.mrp,l.price,l.n),0);
  hr();if(saved&&p.mrp)add('MRP থেকে ছাড়: '+tk(saved),I,true,'right');add('মোট: '+tk(x.total),T,true,'right');
- if(p.paid){add('জমা: '+tk(x.paid),I,false,'right');if(x.paid<x.total)add('বাকি: '+tk(x.total-x.paid),I,true,'right')}
- const due=r2(x.total-x.paid),amt=due>0?due:r2(x.total),qr=(x.qr??!!(D.qr||{}).on)&&(p.qr=='always'||(p.qr=='due'&&due>0))?qrPic(amt):null;
- if(qr){hr();if(D.qr.upi&&window.QRCode)add('স্ক্যান করুন: '+amt.toFixed(2)+' টাকা',I,true,'center');const w=Math.min(+p.qrSize,W-2*M),h=Math.round(w*qr.height/qr.width);rows.push([qr,(h+24)/p.gap,w,h])}
+ const online=+x.online||0,cashIn=x.cash??r2(x.paid-online);
+ if(p.paid){add('ক্যাশ: '+tk(cashIn),I,false,'right');add('অনলাইন: '+tk(online),I,false,'right');add('মোট জমা: '+tk(x.paid),I,true,'right');if(x.paid<x.total)add('বাকি: '+tk(x.total-x.paid),I,true,'right')}
+ const qr=online>0&&p.qr!='off'&&(x.qr??!!(D.qr||{}).on)?qrPic(online):null;
+ if(qr){hr();if(D.qr.upi&&window.QRCode)add('স্ক্যান করুন: '+online.toFixed(2)+' টাকা',I,true,'center');const w=Math.min(+p.qrSize,W-2*M),h=Math.round(w*qr.height/qr.width);rows.push([qr,(h+24)/p.gap,w,h])}
  if(p.foot){hr();p.foot.split('\n').forEach(v=>add(v,+p.footSize,false,'center'))}
  c.width=W;c.height=Math.ceil(rows.reduce((a,r)=>a+r[1]*p.gap,20));
  g.fillStyle='#fff';g.fillRect(0,0,W,c.height);g.fillStyle='#000';g.textBaseline='top';
@@ -747,7 +748,7 @@ V.set=()=>{
  return setForm2()+(sub?'':`<button style="width:100%;text-align:left;margin-top:8px" onclick="sub='qr';show()">QR কোড সেটিং</button>`);
 };
 /* প্রিন্ট সেটিং */
-const sample=()=>({t:Date.now(),who:'রাম বাবু',total:215,paid:150,lines:[{name:'মিনিকেট চাল',n:2,unit:'',price:60,mrp:65},{name:'সরষের তেল',n:1,unit:'',price:95,mrp:110}]});
+const sample=()=>({t:Date.now(),who:'রাম বাবু',total:215,paid:150,cash:100,online:50,lines:[{name:'মিনিকেট চাল',n:2,unit:'',price:60,mrp:65},{name:'সরষের তেল',n:1,unit:'',price:95,mrp:110}]});
 function prPreview(){const i=$('prv');if(i)i.src=drawBill(sample())}
 function setPr(k,v){(D.pr=D.pr||{})[k]=v;save();prPreview();say('প্রিন্ট সেটিং সেভ হয়েছে।')}
 function printSet(){
@@ -761,7 +762,7 @@ function printSet(){
  <h2>লেখার সাইজ ও ধরন</h2>${pick('font','লেখার স্টাইল',FONTS)}${range('shopSize','দোকানের নাম',18,64)}${range('headSize','ঠিকানা, তারিখ, ক্রেতা',14,44)}${range('itemSize','জিনিসের নাম ও দাম',14,48)}${range('totalSize','মোট টাকা',18,60)}${range('footSize','নিচের লেখা',14,44)}${tick('bold','সব লেখা মোটা')}
  <h2>কাগজ ও ছাপা</h2>${range('gap','লাইনের ফাঁক',1.1,2.2,.1)}${range('margin','দুই পাশের ফাঁক',0,40)}${range('dark','ছাপার গাঢ়ত্ব',80,230,5)}${range('feed','শেষে ফাঁকা লাইন',0,10)}${range('copies','কত কপি',1,5)}${tick('cut','কাগজ কাটুন (কাটার থাকলে)')}
  <h2>বিলে কী থাকবে</h2><label>দোকানের নাম (খালি রাখলে অ্যাকাউন্টের নাম)<input style="width:100%" value="${esc(p.shop)}" onchange="setPr('shop',this.value)"></label><label>উপরে বাড়তি লেখা<textarea style="width:100%" onchange="setPr('top',this.value)">${esc(p.top)}</textarea></label><label>নিচের লেখা<textarea style="width:100%" onchange="setPr('foot',this.value)">${esc(p.foot)}</textarea></label>${tick('addr','ঠিকানা')}${tick('phone','ফোন নম্বর')}${tick('date','তারিখ ও সময়')}${tick('who','ক্রেতার নাম')}${tick('mrp','MRP ও ছাড়')}${tick('paid','জমা ও বাকি')}
- <h2>QR কোড</h2>${pick('qr','বিলে QR ছাপা',[['always','সব বিলে'],['due','শুধু বাকি থাকলে'],['off','ছাপবে না']])}${range('qrSize','QR-এর মাপ',160,400,8)}${(D.qr||{}).img?'':'<small>আগে সেটিং → QR কোড সেটিং-এ QR-এর ছবি দিন।</small>'}
+ <h2>QR কোড</h2>${pick('qr','বিলে QR ছাপা',[['always','অনলাইন টাকা থাকলে'],['off','ছাপবে না']])}${range('qrSize','QR-এর মাপ',160,400,8)}${(D.qr||{}).img?'':'<small>আগে সেটিং → QR কোড সেটিং-এ QR-এর ছবি দিন।</small>'}
  <h2>নমুনা বিল</h2><img id="prv" alt="নমুনা বিল" style="width:100%;max-width:${p.width}px;display:block;border:1px solid var(--line)"><button class="p" style="width:100%;margin-top:8px" onclick="printBill(sample())">টেস্ট প্রিন্ট</button><button style="width:100%;margin-top:8px" onclick="delete D.pr;save();show()">আগের মতো করুন</button>`;
 }
 const setForm3=V.set;
