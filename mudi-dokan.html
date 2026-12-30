@@ -138,12 +138,12 @@ stock(){
  const e=item(edit)||draft||{};
  if(picsFor!==edit){pics=[...(e.photos||[])];picsFor=edit}
  const f=(id,l,v,m)=>`<label>${l}<input id="${id}" ${m?'inputmode="decimal"':''} value="${esc(v??'')}"></label>`;
- const alt=k=>{const a=(e.alt||[])[k-2]||{};return `<details ${a.n?'open':''}><summary>${bn(k)} নম্বর একক</summary>${f('u'+k+'n','এককের নাম (যেমন: বস্তা)',a.n)}${f('u'+k+'f','১ এককে প্রথম একক কতটা (যেমন: ৫০)',a.f,1)}${f('u'+k+'m','এই এককের MRP (না থাকলে খালি)',a.mrp||'',1)}${f('u'+k+'p','এই এককের বিক্রি দাম',a.price,1)}</details>`};
+ const alt=k=>{const a=(e.alt||[])[k-2]||{};return `<details ${a.n?'open':''}><summary>${bn(k)} নম্বর একক</summary>${f('u'+k+'n','এককের নাম (যেমন: বস্তা)',a.n)}${f('u'+k+'f','১ এককে প্রথম একক কতটা (যেমন: ৫০)',a.f,1)}${f('u'+k+'m','এই এককের MRP (না থাকলে খালি)',a.mrp||'',1)}</details>`};
  return `<h2>${edit?'পণ্য বদলান':'নতুন পণ্য'}</h2>${f('n','পণ্যের নাম',e.base??e.name)}${f('aka','অন্য নাম, সার্চের জন্য (কমা দিয়ে, যেমন: আলু, potato, aloo)',e.aka)}
  <label>পণ্যের বর্ণনা (ছবিতে ক্লিক করলে গ্রাহক দেখবেন)<textarea id="desc" rows="3" maxlength="500" style="width:100%">${esc(e.desc||'')}</textarea></label><label>কোম্পানি (না থাকলে খালি)<input id="co" list="colist" value="${esc(e.company||'')}"></label><datalist id="colist">${[...new Set(D.items.map(i=>i.company).filter(Boolean))].map(c=>`<option value="${esc(c)}">`).join('')}</datalist>
  ${tog('gon','গ্রেড',e.gradeOn??!!e.grade,'gbox')}<div id="gbox" style="display:${(e.gradeOn??!!e.grade)?'block':'none'}"><label>গ্রেডের নাম (নিজের মতো লিখুন)<input id="gr" list="glist" value="${esc(e.grade||'')}"></label><datalist id="glist">${[...new Set([...D.items.map(i=>i.grade),...grades()].filter(Boolean))].map(g=>`<option value="${esc(g)}">`).join('')}</datalist></div>
  ${tog('fon','ফ্লেভার',e.flavorOn??!!e.flavor,'fbox')}<div id="fbox" style="display:${(e.flavorOn??!!e.flavor)?'block':'none'}">${f('fl','ফ্লেভারের নাম',e.flavor)}</div>
- ${f('u1','প্রথম একক (যেমন: কেজি, পিস)',e.unit)}${tog('byt','টাকার অঙ্কে কেনা',!!e.byTk,'tbox')}<div id="tbox" style="display:${e.byTk?'block':'none'}">${f('mt','সর্বনিম্ন কত টাকার নেওয়া যাবে',e.minTk||'',1)}</div>${tog('con','টাকার একক',e.curOn!==false,'cbox')}<div id="cbox" style="display:${e.curOn!==false?'block':'none'}"><label>টাকার একক (সব পণ্যে একই থাকবে)<select style="width:100%" onchange="D.cur=this.value;save();say('টাকার একক সেভ হয়েছে।')">${['টাকা','₹','Tk ','Rs ','$'].map(c=>`<option value="${c}" ${c==(isTk(D.cur)?'টাকা':D.cur)?'selected':''}>${c}</option>`).join('')}</select></label></div>${costBox(e)}${f('mrp','MRP (প্রথম এককের, না থাকলে খালি)',e.mrp||'',1)}${f('s','বিক্রি দাম (প্রথম এককের)',e.price,1)}${f('k','স্টক কত আছে (প্রথম এককে)',e.stock,1)}${alt(2)}${alt(3)}
+ ${f('u1','প্রথম একক (যেমন: কেজি, পিস)',e.unit)}${alt(2)}${alt(3)}${tog('byt','টাকার অঙ্কে কেনা',!!e.byTk,'tbox')}<div id="tbox" style="display:${e.byTk?'block':'none'}">${f('mt','সর্বনিম্ন কত টাকার নেওয়া যাবে',e.minTk||'',1)}</div>${tog('con','টাকার একক',e.curOn!==false,'cbox')}<div id="cbox" style="display:${e.curOn!==false?'block':'none'}"><label>টাকার একক (সব পণ্যে একই থাকবে)<select style="width:100%" onchange="D.cur=this.value;save();say('টাকার একক সেভ হয়েছে।')">${['টাকা','₹','Tk ','Rs ','$'].map(c=>`<option value="${c}" ${c==(isTk(D.cur)?'টাকা':D.cur)?'selected':''}>${c}</option>`).join('')}</select></label></div>${priceBox(e)}${f('mrp','MRP (প্রথম এককের, না থাকলে খালি)',e.mrp||'',1)}${f('k','স্টক কত আছে (প্রথম এককে)',e.stock,1)}
  <h2>ছবি (৩টি)</h2>${[0,1,2].map(n=>`<div class="row"><span id="pv${n}">${pic(pics[n],64)||'ছবি '+bn(n+1)}</span><input type="file" accept="image/*" style="width:180px" onchange="setPic(${n},this.files[0])"><button onclick="setPic(${n})" aria-label="ছবি সরান">✕</button></div>`).join('')}
  <button class="p" onclick="keep()">পণ্য সেভ করুন</button> ${edit?`<button onclick="drop()">মুছে ফেলুন</button>${e.gradeOn??!!e.grade?' <button onclick="copyGrade()">অন্য গ্রেড যোগ</button>':''}`:''}
  <h2>সব পণ্য</h2>${D.items.map(i=>`<div class="row"><span>${esc(i.name)}<small>দাম ${money(i.curOn,i.price)} · স্টক ${bn(i.stock)} ${esc(i.unit||'')}${i.stock<=5?' · কম আছে':''}</small>${(i.photos||[]).map(p=>pic(p,40)).join('')}</span><button onclick="edit=${i.id};draft=null;show();scrollTo(0,0)">বদলান</button></div>`).join('')}`},
@@ -659,11 +659,9 @@ function keep(){
   if(!n&&!uf&&!p)continue;
   if(!n||uf<=0||p<=0)return say(bn(k)+' নম্বর এককের নাম, পরিমাণ আর দাম তিনটিই দিন।');
   alt.push({n,f:uf,price:p,mrp:num($('u'+k+'m').value)})}
- const bu=+$('bu').value,bf=slotF(bu);
-  if(num($('b').value)&&!(bf>0))return say('কেনা দামের জন্য বাছা এককটা আগে পূরণ করুন।');
-  const company=$('co').value.trim(),name=[base,flavor,grade].filter(Boolean).join(' - ')+(company?' ('+company+')':'');
+ const company=$('co').value.trim(),name=[base,flavor,grade].filter(Boolean).join(' - ')+(company?' ('+company+')':'');
  if(D.items.some(i=>i.id!=edit&&i.name==name))return say('এই নামের পণ্য আগে থেকেই আছে। গ্রেড বা ফ্লেভার বদলান।');
- const o={id:edit||Date.now(),name,aka:$('aka').value.trim(),desc:$('desc').value.trim(),base,company,grade,flavor,gradeOn,flavorOn,curOn:$('con').checked,byTk:$('byt').checked,minTk:num($('mt').value),unit:$('u1').value.trim(),alt,photos:pics.slice(0,3),price,mrp:num($('mrp').value),cost:num($('b').value)/(bf||1),cu:bu==2?1:bu==3?alt.length:0,stock:num($('k').value),olds:edit?old.olds:undefined};
+ const o={id:edit||Date.now(),name,aka:$('aka').value.trim(),desc:$('desc').value.trim(),base,company,grade,flavor,gradeOn,flavorOn,curOn:$('con').checked,byTk:$('byt').checked,minTk:num($('mt').value),unit:$('u1').value.trim(),alt,photos:pics.slice(0,3),price,mrp:num($('mrp').value),cost:num($('b').value),ref:{u:+$('su').value,v:num($('sval').value),at:[price,...alt.map(u=>u.price)].join()},stock:num($('k').value),olds:edit?old.olds:undefined};
  trim(o);
  const before=D.items.slice(),x=D.items.findIndex(i=>i.id==o.id);x<0?D.items.push(o):D.items[x]=o;
  if(!save()){D.items=before;return}
@@ -858,20 +856,47 @@ const pkOf=r=>r.pk??r.k;
 const perQty=(i,r)=>num(r.price)/uf(i,pkOf(r))*uf(i,r.k);
 const costLine=(units,base)=>base>0&&units.length>1?units.map(u=>'প্রতি '+u.n+' '+tk(base*u.f)).join(' · '):'';
 const buyCosts=(i,r)=>costLine([{n:i.unit||'প্রথম একক',f:1},...(i.alt||[])],num(r.price)/uf(i,pkOf(r)));
-function costBox(e){
- const k=+e.cu||0,a=k&&(e.alt||[])[k-1],v=e.cost?r2(e.cost*(a?a.f:1)):e.cost;
- setTimeout(costInfo);
- return `<label>কেনা দাম কোন এককের<select id="bu" style="width:100%" onchange="costInfo()">${[0,2,3].map((s,n)=>`<option value="${s}" ${n==(a?k:0)?'selected':''}>${bn(n+1)} নম্বর একক</option>`).join('')}</select></label><label>কেনা দাম (উপরে বাছা এককের)<input id="b" inputmode="decimal" value="${esc(v??'')}" oninput="costInfo()"></label><small id="cinfo"></small>`;
+/* পণ্যের ফর্ম: এক এককে দাম দিলে সব এককে হিসাব, দরকারে হাতে কম-বেশি */
+const slotOk=n=>!n||(!!$('u'+(n+1)+'n').value.trim()&&num($('u'+(n+1)+'f').value)>0);
+const facOf=n=>n?num($('u'+(n+1)+'f').value):1;
+const unitName=n=>$(n?'u'+(n+1)+'n':'u1').value.trim()||bn(n+1)+' নম্বর একক';
+const SP=['s','u2p','u3p'];
+function priceBox(e){
+ const a=e.alt||[],opts=[0,1,2].map(n=>`<option value="${n}">${bn(n+1)} নম্বর একক</option>`).join('');
+ const ref=e.ref&&e.ref.at==[e.price,...a.map(u=>u.price)].join()?e.ref:null;
+ setTimeout(()=>{if(ref&&$('su')){$('su').value=ref.u;$('sval').value=ref.v}priceStart()});
+ return `<h2>কেনা দাম</h2><label>কেনা দাম কোন এককে<select id="bu" style="width:100%">${opts}</select></label><label>কেনা দাম<input id="bval" inputmode="decimal" value="${esc(e.cost??'')}"></label><input id="b" type="hidden" value="${esc(e.cost??'')}"><small id="cinfo"></small>
+ <h2>বিক্রি দাম</h2><label>বিক্রি দাম কোন এককে<select id="su" style="width:100%">${opts}</select></label><label>বিক্রি দাম<input id="sval" inputmode="decimal" value="${esc(e.price??'')}"></label>
+ ${SP.map((id,n)=>`<div id="row${n}"><label><span id="lb${n}"></span><input id="${id}" inputmode="decimal" value="${esc((n?(a[n-1]||{}).price:e.price)??'')}"></label><small id="df${n}" style="display:block;font-weight:700"></small></div>`).join('')}`;
 }
-const slotF=s=>+s?num($('u'+s+'f').value):1;
-function costInfo(){
- if(!$('bu'))return;
- const units=[0,2,3].map(s=>({s,n:$(s?'u'+s+'n':'u1').value.trim(),f:slotF(s)}));
- units.forEach((u,k)=>$('bu').options[k].textContent=u.n||bn(k+1)+' নম্বর একক');
- const f=slotF($('bu').value);
- $('cinfo').textContent=f>0?costLine(units.filter(u=>u.n&&u.f>0),num($('b').value)/f):'';
+function priceSync(){
+ if(!$('sval'))return;
+ [0,1,2].forEach(n=>{$('bu').options[n].textContent=$('su').options[n].textContent=unitName(n)});
+ const bf=facOf(+$('bu').value),sf=facOf(+$('su').value),cv=num($('bval').value),sv=num($('sval').value),base=bf>0?cv/bf:0;
+ $('b').value=base>0?Math.round(base*10000)/10000:'';
+ $('cinfo').textContent=base>0?[0,1,2].filter(slotOk).map(n=>'প্রতি '+unitName(n)+' '+tk(base*facOf(n))).join(' · '):'';
+ SP.forEach((id,n)=>{
+  const e=$(id),f=facOf(n),calc=sv>0&&sf>0&&f>0?r2(sv/sf*f):0;
+  if(e.dataset.auto||e.value.trim()==='')e.value=calc&&slotOk(n)?calc:'',e.dataset.auto='1';
+  const d=calc&&num(e.value)>0?r2(num(e.value)-calc):0;
+  $('df'+n).textContent=d?'হিসাব অনুযায়ী '+tk(Math.abs(d))+(d>0?' বেশি':' কম'):'';
+  $('lb'+n).textContent='প্রতি '+unitName(n)+' বিক্রি দাম';
+  $('row'+n).style.display=slotOk(n)?'':'none';
+ });
 }
-document.addEventListener('input',e=>{if(/^u(1|[23][nf])$/.test(e.target.id))costInfo()});
+function priceStart(){
+ if(!$('sval'))return;
+ const sf=facOf(+$('su').value),sv=num($('sval').value);
+ SP.forEach((id,n)=>{const e=$(id),f=facOf(n);if(e.value&&f>0&&sf>0&&Math.abs(num(e.value)-r2(sv/sf*f))<.01)e.dataset.auto='1'});
+ priceSync();
+}
+document.addEventListener('input',ev=>{
+ const t=ev.target;if(!$('sval'))return;
+ if(t.id=='sval'){t.dataset.typed='1';SP.forEach(id=>$(id).dataset.auto='1')}
+ if(SP.includes(t.id))delete t.dataset.auto;
+ if(t.id=='su'&&!$('sval').dataset.typed){const v=$(SP[+t.value]).value;if(v)$('sval').value=v}
+ if(/^(u1|u[23][nf]|bu|bval|su|sval|s|u2p|u3p)$/.test(t.id))priceSync();
+});
 /* বিল হলেই প্রিন্ট */
 const sellNoPrint=sell;
 sell=()=>{const old=new Set(D.sales);sellNoPrint();const x=D.sales.find(r=>!old.has(r));if(!x)return;x.qr=!!(D.qr||{}).on;numberBills();save();if(prc().auto)printBill(x.t)};
