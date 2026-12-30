@@ -360,7 +360,7 @@ function billCanvas(t){
  const H=+p.headSize,I=+p.itemSize,T=+p.totalSize;
  add(p.shop||ac.shop||'মুদি দোকানের খাতা',+p.shopSize,true,'center');
  [p.addr&&ac.addr,p.phone&&ac.phone,...p.top.split('\n')].filter(Boolean).forEach(v=>add(v,H,false,'center'));
- hr();if(p.date)add(new Date(x.t).toLocaleString('bn-BD',{dateStyle:'medium',timeStyle:'short'}),H);if(p.who)add('ক্রেতা: '+(x.who||'নগদ ক্রেতা'),H);if(p.date||p.who)hr();
+ hr();if(x.no)add('বিল নং: '+bn(x.no),H);if(p.date)add(new Date(x.t).toLocaleString('bn-BD',{dateStyle:'medium',timeStyle:'short'}),H);if(p.who)add('ক্রেতা: '+(x.who||'নগদ ক্রেতা'),H);if(p.date||p.who)hr();
  x.lines.forEach(l=>{add(l.name,I);add(`${amount(l.n,l.unit||'')}${l.price!=null?' × '+money(l.curOn,l.price)+' = '+money(l.curOn,l.price*l.n):''}`,I,false,'right');const d=off(l.mrp,l.price,l.n);if(d&&p.mrp)add('MRP '+money(l.curOn,l.mrp)+' · ছাড় '+money(l.curOn,d),H,false,'right')});
  const saved=x.lines.reduce((a,l)=>a+off(l.mrp,l.price,l.n),0);
  hr();if(saved&&p.mrp)add('MRP থেকে ছাড়: '+tk(saved),I,true,'right');add('মোট: '+tk(x.total),T,true,'right');
@@ -806,9 +806,51 @@ const plainSell=sell,plainBuy=saveBuy;
 sell=()=>withSplit('sell','sales',plainSell);
 saveBuy=()=>withSplit('buy','buys',plainBuy);
 qrPic(0);
+/* পূর্ববর্তী বিল: তালিকা, দেখুন, এডিট */
+let bv=0,be=null,asc=false;
+function numberBills(){let m=Math.max(D.billNo||0,...D.sales.map(x=>x.no||0));const l=D.sales.filter(x=>!x.no).sort((a,b)=>a.t-b.t);l.forEach(x=>x.no=++m);if(l.length){D.billNo=m;save()}}
+const when=t=>new Date(t).toLocaleString('bn-BD',{dateStyle:'medium',timeStyle:'short'});
+function viewBill(t){bv=t;be=null;armed='';say('');show();scrollTo(0,0)}
+function editBill(){const x=D.sales.find(s=>s.t==bv),online=+x.online||0;be={who:x.who||'',c:String(x.cash??r2(x.paid-online)),o:String(online),lines:x.lines.map((l,k)=>({...l,from:k,qn:String(l.n),pr:String(l.price)}))};say('');show()}
+function beAdd(id){if(!id)return;const{i,u}=unit(id),c=u.cost??i.cost;be.lines.push({id:i.id,name:i.name,unit:u.n,f:u.f,price:u.price,grade:i.grade||'',curOn:i.curOn!==false,mrp:u.mrp||0,old:0,cost:c?c*u.f:null,qn:'1',pr:String(u.price)});show()}
+const beTotal=()=>{const x=D.sales.find(s=>s.t==bv),sum=a=>a.reduce((s,l)=>s+l.price*l.n,0);return r2(x.total+sum(be.lines.map(l=>({price:num(l.pr),n:num(l.qn)})))-sum(x.lines))};
+function beSave(){
+ const x=D.sales.find(s=>s.t==bv),who=be.who.trim(),total=beTotal(),cash=num(be.c),online=num(be.o),paid=r2(cash+online);
+ const lines=be.lines.filter(l=>num(l.qn)>0).map(({from,qn,pr,cost,...l})=>{const o=x.lines[from],n=num(qn),price=num(pr),c=o?(o.gain?o.price-o.gain/o.n:null):cost;return{...l,n,price,gain:c!=null?(price-c)*n:0}});
+ if(!lines.length)return say('সব পণ্য সরাতে হলে বিলটা বাতিল করুন।');
+ if(paid>total)return say('জমা টাকা মোটের বেশি।');
+ if(paid<total&&!who)return say('বাকি থাকলে ক্রেতার নাম লিখুন।');
+ const diff={};for(const[list,s]of[[x.lines,-1],[lines,1]])for(const l of list){const k=l.id+'|'+(l.old||'');diff[k]=diff[k]||{id:l.id,old:l.old,q:0};diff[k].q=r3(diff[k].q+s*l.n*(l.f||1))}
+ for(const d of Object.values(diff)){const i=item(d.id),o=i&&d.old&&tier(i,d.old);if(o&&d.q>o.qty)return say(i.name+': পুরোনো দামের স্টক যথেষ্ট নেই।')}
+ for(const d of Object.values(diff)){const i=item(d.id);if(!i)continue;i.stock=r3(i.stock-d.q);const o=d.old&&tier(i,d.old);if(o)o.qty=r3(o.qty-d.q)}
+ D.items.forEach(trim);
+ if(x.paid<x.total)D.cust[x.who]=r2((D.cust[x.who]||0)-(x.total-x.paid));
+ if(paid<total)D.cust[who]=r2((D.cust[who]||0)+total-paid);
+ Object.assign(x,{who,total,paid,cash,online,lines,profit:lines.reduce((a,l)=>a+l.gain,0),edited:Date.now()});
+ be=null;save();show();say('বিল বদলানো হয়েছে।');
+}
+function oldBills(){
+ numberBills();
+ const x=D.sales.find(s=>s.t==bv),w='style="width:100%"';
+ if(x&&be)return `<button onclick="be=null;say('');show()">ফিরে যান</button><h2>বিল নং ${bn(x.no)} এডিট</h2>
+ <label>ক্রেতার নাম<input ${w} value="${esc(be.who)}" oninput="be.who=this.value"></label>
+ ${be.lines.map((l,k)=>`<div class="row"><span>${esc(l.name)}<small>পরিমাণ ${esc(l.unit||'')}</small><input ${w} inputmode="decimal" value="${esc(l.qn)}" onchange="be.lines[${k}].qn=this.value;show()"><small>দাম</small><input ${w} inputmode="decimal" value="${esc(l.pr)}" onchange="be.lines[${k}].pr=this.value;show()"></span><button onclick="be.lines.splice(${k},1);show()" aria-label="সরান">✕</button></div>`).join('')}
+ <label>পণ্য যোগ করুন<select ${w} onchange="beAdd(this.value)"><option value="">বেছে নিন</option>${D.items.map(i=>`<option value="${esc(i.id)}">${esc(i.name)}</option>`).join('')}</select></label>
+ <h2>মোট: ${tk(beTotal())}</h2><label>ক্যাশ কত<input ${w} inputmode="decimal" value="${esc(be.c)}" oninput="be.c=this.value"></label><label>অনলাইন কত<input ${w} inputmode="decimal" value="${esc(be.o)}" oninput="be.o=this.value"></label>
+ <button class="p" style="width:100%;margin-top:8px" onclick="beSave()">বদল সেভ করুন</button>`;
+ if(x){const online=+x.online||0;return `<button onclick="viewBill(0)">ফিরে যান</button><h2>বিল নং ${bn(x.no)}</h2><p>${esc(x.who||'নগদ ক্রেতা')}<br><small>${when(x.t)}${x.edited?' · এডিট হয়েছে':''}</small></p>
+ ${x.lines.map(l=>`<div class="row"><span>${esc(l.name)}<small>${bn(l.n)} ${esc(l.unit||'')} × ${tk(l.price)}</small></span><b>${tk(l.price*l.n)}</b></div>`).join('')}
+ <h2>মোট: ${tk(x.total)}</h2><p>ক্যাশ: ${tk(x.cash??r2(x.paid-online))}<br>অনলাইন: ${tk(online)}<br>মোট জমা: ${tk(x.paid)}${x.paid<x.total?'<br>বাকি: '+tk(x.total-x.paid):''}</p>
+ ${billBtns(x.t)}<button class="p" onclick="editBill()">এডিট করুন</button> <button onclick="undo(${x.t})">বাতিল</button>`}
+ return `<h2>পূর্ববর্তী বিল</h2><button onclick="asc=!asc;show()">${asc?'পুরনো আগে':'নতুন আগে'} ⇅</button>${[...D.sales].sort((a,b)=>asc?a.t-b.t:b.t-a.t).map(s=>`<div class="row"><span>${esc(s.who||'নগদ ক্রেতা')}<small>বিল নং ${bn(s.no)} · ${when(s.t)}</small></span><button onclick="viewBill(${s.t})">দেখুন</button></div>`).join('')||'<p><small>এখনো কোনো বিল নেই।</small></p>'}`;
+}
+const sellPage=V.sell;
+V.sell=()=>bill=='old'?(bv&&D.sales.some(s=>s.t==bv)?'':`<button onclick="openBill('')">ফিরে যান</button>`)+oldBills():sellPage();
+const openBillPlain=openBill;
+openBill=v=>{bv=0;be=null;openBillPlain(v)};
 /* বিল হলেই প্রিন্ট */
 const sellNoPrint=sell;
-sell=()=>{const old=new Set(D.sales);sellNoPrint();const x=D.sales.find(r=>!old.has(r));if(!x)return;x.qr=!!(D.qr||{}).on;save();if(prc().auto)printBill(x.t)};
+sell=()=>{const old=new Set(D.sales);sellNoPrint();const x=D.sales.find(r=>!old.has(r));if(!x)return;x.qr=!!(D.qr||{}).on;numberBills();save();if(prc().auto)printBill(x.t)};
 </script>
 </body>
 </html>
