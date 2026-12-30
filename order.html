@@ -30,6 +30,7 @@ button{background:#a3172b;color:#fff;border:0}
 .r .in{display:none}#pbox .in{display:flex;width:100%}#pbox .in input{width:100%}#pm{position:fixed;inset:0;z-index:8;background:#000b;overflow:auto;padding:16px}#pm>div{background:#fff;color:#1d2430;border-radius:14px;padding:12px;max-width:480px;margin:auto}#pimg{width:100%;max-height:55vh;object-fit:contain}.np{width:56px;height:56px;flex:none;font-size:24px}.g .np{width:100%;height:90px}.r img{cursor:pointer}.tk{color:#1b7f3b}
 .fab{position:fixed;right:12px;bottom:calc(84px + env(safe-area-inset-bottom,0px));z-index:6;width:56px;height:56px;padding:0;border:0;font-size:24px;box-shadow:0 3px 10px #0006}.fab b{position:absolute;top:-4px;right:-4px;background:#fff;color:#a3172b;border-radius:12px;min-width:22px;font-size:13px;line-height:22px}
 #tabs{display:flex;gap:4px;margin:8px 0}#tabs button{flex:1;font-size:13px;padding:8px 4px;opacity:.55}#tabs button.on{opacity:1;font-weight:700}body.rq #info,body.rq #find,body.rq #list,body.rq #form,body.rq #fl,body.rq .fab,body.rq #send,body.rq #msg{display:none!important}.req{background:#fff;color:#1d2430;border-radius:10px;padding:10px;margin:8px 0}.req p{white-space:pre-line}
+.r img,#pimg{transform:perspective(500px) rotateY(-12deg);box-shadow:6px 8px 14px #0005;border-radius:10px}
 </style>
 </head>
 <body>
@@ -50,7 +51,7 @@ button{background:#a3172b;color:#fff;border:0}
 </form>
 <p id="msg" role="status"></p>
 <div id="fl"></div>
-<div id="pm" hidden><div><button type="button" onclick="shut()">✕ বন্ধ করুন</button><img id="pimg" alt=""><div id="ptext"></div><div id="pbox" class="r"></div><button type="button" id="pg" class="ub" onclick="popGo()" hidden></button><button type="button" id="ps" class="ub" onclick="popGo(true)" hidden></button><button type="button" onclick="shut()">আরও পণ্য নিন</button></div></div>
+<div id="pm" hidden><div><button type="button" onclick="shut()">✕ বন্ধ করুন</button><img id="pimg" alt=""><div id="ptext"></div><div id="pbox" class="r"></div><p id="pw" role="alert" style="color:#a3172b;margin:4px 0"></p><button type="button" id="pg" class="ub" onclick="popGo()" hidden></button><button type="button" id="ps" class="ub" onclick="popGo(true)" hidden></button><button type="button" onclick="shut()">আরও পণ্য নিন</button></div></div>
 <script>
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
@@ -136,12 +137,12 @@ async function load(){
   $('info').innerHTML=(d.lines||[]).map(esc).join('<br>');
   paint(d.look||{});rows=d.products||[];delivery=!!d.delivery;$('self').hidden=!delivery;mode();
   if(!delivery)$('info').innerHTML+='<br><b>এখন ডেলিভারি বন্ধ। অর্ডার বুক করে দোকান থেকে নিয়ে যান।</b>';
-  $('list').innerHTML=rows.map((p,i)=>`<div class="r">${String(p.photo||'').startsWith('data:image/')?`<img src="${esc(p.photo)}" alt="${esc(p.name)}" onclick="view(${i})">`:`<button type="button" class="np" onclick="view(${i})" aria-label="${esc(p.name)} দেখুন">🛒</button>`}<span>${info(p)}<b id="t${i}" class="tk"></b></span><div class="in"><input id="q${i}" inputmode="decimal" placeholder="কতটা${p.unit?' '+esc(p.unit):''}" aria-label="${esc(p.name)} পরিমাণ" oninput="byQty(${i})">${p.sym?`<input id="m${i}" inputmode="decimal" placeholder="কত ${esc(cur.trim())}" aria-label="${esc(p.name)} কত টাকার" oninput="byMoney(${i})">`:''}</div></div>`).join('');
+  $('list').innerHTML=rows.map((p,i)=>`<div class="r">${String(p.photo||'').startsWith('data:image/')?`<img data-i="${i}" src="${esc(p.photo)}" alt="${esc(p.name)}" onclick="view(${i})">`:`<button type="button" class="np" onclick="view(${i})" aria-label="${esc(p.name)} দেখুন">🛒</button>`}<span>${info(p)}<b id="t${i}" class="tk"></b></span><div class="in"><input id="q${i}" inputmode="decimal" placeholder="কতটা${p.unit?' '+esc(p.unit):''}" aria-label="${esc(p.name)} পরিমাণ" oninput="byQty(${i})">${p.byTk?`<input id="m${i}" inputmode="decimal" placeholder="কত ${esc(cur.trim())}${p.minTk>0?' (কমপক্ষে '+bn(p.minTk)+')':''}" aria-label="${esc(p.name)} কত টাকার" oninput="byMoney(${i})">`:''}</div></div>`).join('');
   $('form').hidden=$('find').hidden=!rows.length;dress(d.btn);sum();
   if(!rows.length)$('msg').textContent='এখনো কোনো পণ্য যোগ করা হয়নি।';
  }catch(e){$('info').textContent='দোকানের তথ্য আনা যায়নি। ইন্টারনেট দেখে আবার খুলুন।'}
 }
-function byMoney(i){const a=num($('m'+i).value),p=rows[i];$('q'+i).value=a>0&&p.price>0?+(a/p.price).toFixed(6):'';sum()}
+function byMoney(i){const a=num($('m'+i).value),p=rows[i];const low=a>0&&a<(p.minTk||0);$('pw').textContent=low?'কমপক্ষে '+cur+bn(p.minTk)+' টাকার নিতে হবে।':'';$('q'+i).value=!low&&a>0&&p.price>0?+(a/p.price).toFixed(6):'';sum()}
 function byQty(i){const m=$('m'+i),n=num($('q'+i).value);if(m)m.value=n>0?Math.round(n*rows[i].price*100)/100:'';sum()}
 let vq=null;
 const norm=s=>String(s??'').normalize('NFD').toLowerCase().replace(/য\u09bc/g,'y').replace(/[\u09bc\u0981]/g,'').replace(/ী/g,'ি').replace(/ূ/g,'ু').replace(/ঈ/g,'ই').replace(/ঊ/g,'উ').replace(/[ষশ]/g,'স').replace(/ণ/g,'ন').replace(/য/g,'জ').replace(/ড/g,'র').replace(/ং/g,'ঙ').replace(/ৎ/g,'ত').replace(/[।,.?!()\-]/g,' ').replace(/\s+/g,' ').trim();
@@ -179,10 +180,12 @@ function update(){
  const show=n>0&&(only||!B.gather.on);
  $('form').hidden=!show;$('send').hidden=!show||!B.send.on;
 }
-let back=null;
+let back=null,tick=0;
+const picsOf=p=>{const a=((rows.find(x=>x.id==p.id&&x.pics)||{}).pics||[]).filter(s=>String(s).startsWith('data:image/'));return a.length?a:[p.photo]};
+setInterval(()=>{tick++;document.querySelectorAll('img[data-i]').forEach(im=>{const a=picsOf(rows[im.dataset.i]||{});if(a.length<2)return;im.src=a[tick%a.length];if(im.animate)im.animate([{transform:'perspective(500px) rotateY(-90deg)'},{transform:'perspective(500px) rotateY(-12deg)'}],600)})},2800);
 function view(i){
  const p=rows[i],box=$('q'+i).parentNode,home=box.parentNode,im=home.querySelector('img');
- $('pimg').hidden=!im;if(im)$('pimg').src=im.src;
+ $('pimg').hidden=!im;$('pw').textContent='';if(im){$('pimg').src=im.src;$('pimg').dataset.i=i}else delete $('pimg').dataset.i;
  $('ptext').innerHTML=info(p)+(p.desc?'<p style="white-space:pre-wrap">'+esc(p.desc)+'</p>':'');
  $('pbox').append(box);back=()=>{home.append(box);back=null};$('pm').hidden=false;
 }
