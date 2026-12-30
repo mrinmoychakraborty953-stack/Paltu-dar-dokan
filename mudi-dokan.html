@@ -378,8 +378,9 @@ $('v').addEventListener('input',ev=>{
 });
 const ONLINE=[['wa','অর্ডার নেওয়ার হোয়াটসঅ্যাপ নম্বর','tel'],['area','কোন কোন এলাকায় ডেলিভারি','text'],['fee','ডেলিভারি খরচ','text'],['min','কমপক্ষে কত টাকার অর্ডার','text'],['time','ডেলিভারির সময়','text'],['pay','টাকা নেওয়ার উপায় (যেমন: নগদ, UPI, বিকাশ)','text']];
 function onlineSet(){
+ if(deco)return decoSet();
  const o=D.online||{};
- return `<button onclick="sub=false;show()">ফিরে যান</button><h2>অনলাইন দোকান সেটিং</h2><label class="row"><span>অনলাইন অর্ডার নেওয়া চালু</span><input type="checkbox" id="on_open" style="width:26px;height:26px" ${o.open?'checked':''}></label><label class="row"><span>ডেলিভারি চালু<small>অফ থাকলে গ্রাহক অর্ডার বুক করে দোকান থেকে নেবেন</small></span><input type="checkbox" id="on_delivery" style="width:26px;height:26px" ${o.delivery?'checked':''}></label>${ONLINE.map(([k,l,t])=>`<label>${l}<input id="on_${k}" type="${t}" value="${esc(o[k]||'')}"></label>`).join('')}<button class="p" style="width:100%" onclick="saveOnline()">সেভ করুন</button><button style="width:100%;margin-top:8px" onclick="shareShop()">পণ্যের তালিকা হোয়াটসঅ্যাপে পাঠান</button>${cloudForm(o)}`;
+ return `<button onclick="sub=false;show()">ফিরে যান</button><h2>অনলাইন দোকান সেটিং</h2><button class="p" style="width:100%;margin-bottom:8px" onclick="readOnline();deco=true;show()">🎨 দোকান সাজান</button><label class="row"><span>অনলাইন অর্ডার নেওয়া চালু</span><input type="checkbox" id="on_open" style="width:26px;height:26px" ${o.open?'checked':''}></label><label class="row"><span>ডেলিভারি চালু<small>অফ থাকলে গ্রাহক অর্ডার বুক করে দোকান থেকে নেবেন</small></span><input type="checkbox" id="on_delivery" style="width:26px;height:26px" ${o.delivery?'checked':''}></label>${ONLINE.map(([k,l,t])=>`<label>${l}<input id="on_${k}" type="${t}" value="${esc(o[k]||'')}"></label>`).join('')}<button class="p" style="width:100%" onclick="saveOnline()">সেভ করুন</button><button style="width:100%;margin-top:8px" onclick="shareShop()">পণ্যের তালিকা হোয়াটসঅ্যাপে পাঠান</button>${cloudForm(o)}`;
 }
 function readOnline(){D.online={open:$('on_open').checked,delivery:$('on_delivery').checked,...Object.fromEntries([...ONLINE,...CLOUD].map(([k])=>[k,$('on_'+k).value.trim()]))};return save()}
 function saveOnline(){if(readOnline())say('অনলাইন দোকানের তথ্য সেভ হয়েছে।')}
@@ -390,6 +391,17 @@ function shareShop(){
  const info=ONLINE.filter(([k])=>o[k]).map(([k,l])=>l.split(' (')[0]+': '+o[k]);
  const text=[(D.acc||{}).shop||'মুদি দোকান','',...D.items.filter(i=>i.stock>0).map(i=>'• '+i.name+' — '+money(i.curOn,i.price)+(i.unit?' / '+i.unit:'')),'',...info].join('\n');
  window.open('https://wa.me/?text='+encodeURIComponent(text),'_blank');
+}
+const BDEF={call:{on:true,t:'',bg:'#1b7f3b',c:'#ffffff',r:24,pos:'hd'},gather:{on:true,t:'প্রয়োজনীয় পণ্যগুলো একসাথে জড়ো করুন',bg:'#d97706',c:'#ffffff',r:10,pos:'top'},send:{on:true,t:'',bg:'#a3172b',c:'#ffffff',r:10,pos:'form'}};
+const BNAME={call:'কল করুন বাটন',gather:'পণ্য একসাথে জড়ো করার বাটন',send:'প্যাকিং অনুরোধ / অর্ডার পাঠানোর বাটন'};
+const BPOS={hd:'দোকানের নামের নিচে',top:'পণ্য তালিকার উপরে',bottom:'পণ্য তালিকার নিচে',form:'অর্ডার ফর্মের শেষে',float:'স্ক্রিনের নিচে ভাসমান'};
+let deco=false;
+const bcfg=k=>({...BDEF[k],...((D.btn||{})[k]||{})});
+const bview=k=>{const b=bcfg(k);return `<div id="pv_${k}" style="background:${esc(b.bg)};color:${esc(b.c)};border-radius:${+b.r}px;padding:10px;margin:8px 0;text-align:center;font-weight:700;opacity:${b.on?1:.35}">${esc(b.t||{call:'📞 কল করুন',send:'পণ্য প্যাকিং এর অনুরোধ পাঠান'}[k]||BDEF[k].t)}</div>`};
+function setBtn(k,f,v){D.btn=D.btn||{};D.btn[k]={...bcfg(k),[f]:v};if(save()){$('pv_'+k).outerHTML=bview(k);say('সেভ হয়েছে।')}}
+function decoSet(){
+ return `<button onclick="deco=false;show()">ফিরে যান</button><h2>দোকান সাজান</h2>`+Object.keys(BDEF).map(k=>{const b=bcfg(k),h=f=>`onchange="setBtn('${k}','${f}',this.value)"`;
+ return `<h3>${BNAME[k]}</h3>${bview(k)}<label class="row"><span>বাটন চালু${k=='send'?'<small>বন্ধ করলে গ্রাহক অর্ডার পাঠাতে পারবেন না</small>':''}</span><input type="checkbox" style="width:26px;height:26px" ${b.on?'checked':''} onchange="setBtn('${k}','on',this.checked)"></label><label>বাটনের লেখা (ফাঁকা রাখলে আগের লেখা)<input value="${esc(b.t)}" ${h('t')}></label><label class="row"><span>ব্যাকগ্রাউন্ড রঙ</span><input type="color" value="${esc(b.bg)}" ${h('bg')}></label><label class="row"><span>লেখার রঙ</span><input type="color" value="${esc(b.c)}" ${h('c')}></label><label>গোল ভাব (০ = চৌকো)<input type="range" min="0" max="30" value="${+b.r}" ${h('r')}></label><label>পাতার কোথায় বসবে<select ${h('pos')}>${Object.entries(BPOS).map(([v,l])=>`<option value="${v}" ${b.pos==v?'selected':''}>${l}</option>`).join('')}</select></label>`}).join('');
 }
 const CLOUD=[['db','Firebase ডাটাবেস লিঙ্ক','url'],['key','Firebase Web API Key','text'],['email','দোকান মালিকের ইমেইল','email'],['page','গ্রাহক পাতার লিঙ্ক (order.html যেখানে রাখবেন)','url']];
 let pass='';
@@ -425,7 +437,7 @@ async function publish(){
  const o=D.online;
  const products=D.items.filter(i=>i.stock>0).flatMap(i=>[{n:i.unit,f:1,price:i.price,mrp:i.mrp},...(i.alt||[])].map((u,k)=>({id:i.id,k,f:u.f,name:i.name,aka:i.aka||'',unit:u.n||'',price:u.price,mrp:u.mrp||0,sym:i.curOn!==false,photo:(i.photos||[]).find(Boolean)||''})).filter(u=>u.f<=i.stock));
  const skip=['wa',...(o.delivery?[]:['area','fee','time'])];
- const body=JSON.stringify({open:!!o.open,delivery:!!o.delivery,shop:(D.acc||{}).shop||'',look:D.web||{},phone:(D.acc||{}).phone||'',addr:(D.acc||{}).addr||'',cur:D.cur||'৳',lines:ONLINE.filter(([k])=>!skip.includes(k)&&o[k]).map(([k,l])=>l.split(' (')[0]+': '+o[k]),products});
+ const body=JSON.stringify({open:!!o.open,delivery:!!o.delivery,shop:(D.acc||{}).shop||'',look:D.web||{},btn:D.btn||{},phone:(D.acc||{}).phone||'',addr:(D.acc||{}).addr||'',cur:D.cur||'৳',lines:ONLINE.filter(([k])=>!skip.includes(k)&&o[k]).map(([k,l])=>l.split(' (')[0]+': '+o[k]),products});
  if(body==lastSent)return;
  await api('/shop/info',await token(),{method:'PUT',body});lastSent=body;
 }

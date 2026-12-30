@@ -25,6 +25,7 @@ button{background:#a3172b;color:#fff;border:0}
 @keyframes away{to{opacity:0;visibility:hidden}}
 #find{display:flex;gap:8px;margin:10px 0}#find[hidden]{display:none}#find input{flex:1;min-width:0}#find button{width:48px;flex:none;font-size:20px;padding:8px}
 .r .in{display:flex;flex-direction:column;gap:4px}.r .in input{width:92px;padding:8px}.r[hidden]{display:none}
+[hidden]{display:none!important}.ub{display:block;width:100%;box-sizing:border-box;margin:8px 0;padding:11px;border:0;text-align:center;font-weight:700}#fl{position:sticky;bottom:0;z-index:5;padding-bottom:env(safe-area-inset-bottom,0px)}
 </style>
 </head>
 <body>
@@ -42,6 +43,7 @@ button{background:#a3172b;color:#fff;border:0}
 <button id="send">অর্ডার পাঠান</button>
 </form>
 <p id="msg" role="status"></p>
+<div id="fl"></div>
 <script>
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
@@ -50,13 +52,37 @@ const num=s=>parseFloat(String(s).replace(/[০-৯]/g,d=>'০১২৩৪৫৬
 const DB=(new URLSearchParams(location.search).get('db')||'').replace(/\/+$/,'');
 let rows=[],cur='৳',delivery=false;
 const pickup=()=>!delivery||$('pickup').checked;
-function mode(){$('send').textContent=pickup()?'পণ্য বুক করুন':'অর্ডার পাঠান';$('addr').hidden=pickup();$('addr').required=!pickup()}
+function mode(){$('send').textContent=B.send.t||(pickup()?'পণ্য প্যাকিং এর অনুরোধ পাঠান':'অর্ডার পাঠান');$('addr').hidden=pickup();$('addr').required=!pickup()}
 const picked=()=>rows.map((p,i)=>({...p,n:num($('q'+i).value)})).filter(p=>p.n>0);
 const total=()=>Math.round(picked().reduce((a,p)=>a+p.price*p.n,0)*100)/100;
 function paint(l){
  const set=(v,q,p)=>{if(/^#[0-9a-f]{6}$/i.test(v||''))document.querySelectorAll(q).forEach(e=>e.style[p]=v)};
  set(l.bg,'body','background');set(l.tc,'body','color');
  set(l.hbg,'#hd,button','background');set(l.htc,'#hd,button','color');
+}
+const BDEF={call:{on:true,t:'',bg:'#1b7f3b',c:'#ffffff',r:24,pos:'hd'},gather:{on:true,t:'প্রয়োজনীয় পণ্যগুলো একসাথে জড়ো করুন',bg:'#d97706',c:'#ffffff',r:10,pos:'top'},send:{on:true,t:'',bg:'#a3172b',c:'#ffffff',r:10,pos:'form'}};
+let B=BDEF,only=false;
+function dress(x){
+ B={};for(const k in BDEF)B[k]={...BDEF[k],...((x||{})[k]||{})};
+ let g=$('gather');if(!g){g=document.createElement('button');g.type='button';g.id='gather';g.onclick=gather}
+ const el={call:$('call'),gather:g,send:$('send')};
+ el.send.setAttribute('form','form');
+ for(const k in el){const e=el[k],b=B[k];e.classList.add('ub');
+  Object.assign(e.style,{background:b.bg,color:b.c,borderRadius:(+b.r||0)+'px'});
+  if(b.pos=='hd')$('hd').append(e);else if(b.pos=='top')$('list').before(e);else if(b.pos=='bottom')$('list').after(e);else if(b.pos=='float')$('fl').append(e);else $('form').append(e);
+ }
+ g.textContent=B.gather.t||BDEF.gather.t;
+ if(B.call.t&&$('call').href)$('call').textContent=B.call.t;
+ $('call').hidden=!B.call.on||!$('call').getAttribute('href');
+ g.hidden=!B.gather.on||!rows.length;$('send').hidden=!B.send.on||!rows.length;
+ mode();
+}
+function gather(){
+ if(!only&&!picked().length)return $('msg').textContent='আগে পণ্যের পরিমাণ লিখুন।';
+ only=!only;$('sq').value='';
+ rows.forEach((p,i)=>$('q'+i).closest('.r').hidden=only&&!(num($('q'+i).value)>0));
+ $('gather').textContent=only?'সব পণ্য দেখুন':B.gather.t||BDEF.gather.t;
+ $('msg').textContent='';if(only)$('list').scrollIntoView({behavior:'smooth'});
 }
 function contact(d){
  $('addr2').textContent=d.addr?'📍 '+d.addr:'';
@@ -69,14 +95,14 @@ async function load(){
  try{
   const r=await fetch(DB+'/shop/info.json');if(!r.ok)throw 0;
   const d=await r.json();
-  if(d){contact(d);paint(d.look||{});if(d.shop)$('shop').textContent=$('sname').textContent=d.shop}
+  if(d){contact(d);paint(d.look||{});dress(d.btn);if(d.shop)$('shop').textContent=$('sname').textContent=d.shop}
   if(!d||!d.open)return $('info').textContent='এখন অনলাইন অর্ডার বন্ধ আছে।';
   $('shop').textContent=$('sname').textContent=d.shop||'অনলাইন দোকান';cur=d.cur||'৳';
   $('info').innerHTML=(d.lines||[]).map(esc).join('<br>');
   paint(d.look||{});rows=d.products||[];delivery=!!d.delivery;$('self').hidden=!delivery;mode();
   if(!delivery)$('info').innerHTML+='<br><b>এখন ডেলিভারি বন্ধ। অর্ডার বুক করে দোকান থেকে নিয়ে যান।</b>';
   $('list').innerHTML=rows.map((p,i)=>`<div class="r">${String(p.photo||'').startsWith('data:image/')?`<img src="${esc(p.photo)}" alt="">`:''}<span>${esc(p.name)}<br><small>${p.sym?esc(cur):''}${bn(p.price)}${p.unit?' / '+esc(p.unit):''}${p.mrp>p.price?' · MRP '+bn(p.mrp):''}</small></span><div class="in"><input id="q${i}" inputmode="decimal" placeholder="কতটা${p.unit?' '+esc(p.unit):''}" aria-label="${esc(p.name)} পরিমাণ" oninput="byQty(${i})">${p.sym?`<input id="m${i}" inputmode="decimal" placeholder="কত ${esc(cur.trim())}" aria-label="${esc(p.name)} কত টাকার" oninput="byMoney(${i})">`:''}</div></div>`).join('');
-  $('form').hidden=$('find').hidden=!rows.length;sum();
+  $('form').hidden=$('find').hidden=!rows.length;dress(d.btn);sum();
   if(!rows.length)$('msg').textContent='এখনো কোনো পণ্য যোগ করা হয়নি।';
  }catch(e){$('info').textContent='দোকানের তথ্য আনা যায়নি। ইন্টারনেট দেখে আবার খুলুন।'}
 }
@@ -98,7 +124,7 @@ function listen(found,done,fail){
  r.onerror=fail;r.onnomatch=fail;r.start();
 }
 const namesOf=p=>[p.name,...String(p.aka||'').split(/[,،]/)].map(x=>String(x).trim());
-function filter(){const q=$('sq').value.trim().normalize().toLowerCase();rows.forEach((p,i)=>$('q'+i).closest('.r').hidden=!(namesOf(p).some(x=>x.normalize().toLowerCase().startsWith(q))||($('sq').value===vq&&near(namesOf(p),vq))))}
+function filter(){only=false;if($('gather'))$('gather').textContent=B.gather.t||BDEF.gather.t;const q=$('sq').value.trim().normalize().toLowerCase();rows.forEach((p,i)=>$('q'+i).closest('.r').hidden=!(namesOf(p).some(x=>x.normalize().toLowerCase().startsWith(q))||($('sq').value===vq&&near(namesOf(p),vq))))}
 function voice(){
  if(!(window.SpeechRecognition||window.webkitSpeechRecognition))return $('msg').textContent='এই ব্রাউজারে ভয়েস সার্চ চলে না।';
  listen(t=>rows.some(p=>near(namesOf(p),t)),t=>{$('sq').value=vq=t;filter();$('msg').textContent=rows.some(p=>near(namesOf(p),t))?'শুনেছি: '+t:'"'+t+'" পাওয়া যায়নি।'},e=>$('msg').textContent=e&&e.error=='not-allowed'?'মাইক্রোফোনের অনুমতি দিন।':'শোনা যায়নি, আবার চেষ্টা করুন।');
@@ -114,7 +140,7 @@ $('form').onsubmit=async e=>{
   const r=await fetch(DB+'/shop/orders.json',{method:'POST',body:JSON.stringify({name:$('name').value.trim(),phone:$('phone').value.trim(),items:items.slice(0,2000),amt:total(),lines:list.map(p=>({id:p.id,k:p.k,n:p.n})),t:Date.now()})});
   if(!r.ok)throw 0;
   const booked=pickup();
-  $('form').reset();$('form').hidden=$('find').hidden=true;$('list').innerHTML='';
+  $('form').reset();$('form').hidden=$('find').hidden=true;$('list').innerHTML='';$('gather').hidden=$('send').hidden=true;
   $('msg').textContent=booked?'আপনার পণ্য বুক হয়েছে। দোকান প্যাক করে রাখবে, সময়মতো এসে নিয়ে যান।':'আপনার অর্ডার পাঠানো হয়েছে। দোকান থেকে যোগাযোগ করা হবে।';
  }catch(x){$('msg').textContent='অর্ডার পাঠানো যায়নি। আবার চেষ্টা করুন।';$('send').disabled=false}
 };
