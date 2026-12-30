@@ -364,7 +364,7 @@ function billCanvas(t){
  const saved=x.lines.reduce((a,l)=>a+off(l.mrp,l.price,l.n),0);
  hr();if(saved&&p.mrp)add('MRP থেকে ছাড়: '+tk(saved),I,true,'right');add('মোট: '+tk(x.total),T,true,'right');
  if(p.paid){add('জমা: '+tk(x.paid),I,false,'right');if(x.paid<x.total)add('বাকি: '+tk(x.total-x.paid),I,true,'right')}
- const due=r2(x.total-x.paid),amt=due>0?due:r2(x.total),qr=p.qr=='always'||(p.qr=='due'&&due>0)?qrPic(amt):null;
+ const due=r2(x.total-x.paid),amt=due>0?due:r2(x.total),qr=(x.qr??!!(D.qr||{}).on)&&(p.qr=='always'||(p.qr=='due'&&due>0))?qrPic(amt):null;
  if(qr){hr();if(D.qr.upi&&window.QRCode)add('স্ক্যান করুন: ₹'+amt.toFixed(2),I,true,'center');const w=Math.min(+p.qrSize,W-2*M),h=Math.round(w*qr.height/qr.width);rows.push([qr,(h+24)/p.gap,w,h])}
  if(p.foot){hr();p.foot.split('\n').forEach(v=>add(v,+p.footSize,false,'center'))}
  c.width=W;c.height=Math.ceil(rows.reduce((a,r)=>a+r[1]*p.gap,20));
@@ -806,7 +806,7 @@ saveBuy=()=>withSplit('buy','buys',plainBuy);
 qrPic(0);
 /* বিল হলেই প্রিন্ট */
 const sellNoPrint=sell;
-sell=()=>{const old=new Set(D.sales);sellNoPrint();const x=D.sales.find(r=>!old.has(r));if(x&&prc().auto)printBill(x.t)};
+sell=()=>{const old=new Set(D.sales);sellNoPrint();const x=D.sales.find(r=>!old.has(r));if(!x)return;x.qr=!!(D.qr||{}).on;save();if(prc().auto)printBill(x.t)};
 </script>
 </body>
 </html>
