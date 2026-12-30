@@ -341,27 +341,44 @@ function gradeReport(t){
  return `<h2>গ্রেড অনুযায়ী (আজ)</h2>${Object.entries(g).map(([k,a])=>`<div class="row"><span>${esc(k)}<small>লাভ ${tk(a[1])}</small></span><b>${tk(a[0])}</b></div>`).join('')||'<small>আজ বিক্রি হয়নি।</small>'}`;
 }
 const billBtns=t=>`<div><button onclick="printBill(${t})">🖨 প্রিন্ট</button> <button onclick="shareBill(${t})">হোয়াটসঅ্যাপে ছবি</button></div>`;
-function drawBill(t){
- const x=D.sales.find(s=>s.t==t),ac=D.acc||{},W=384,rows=[];
- const c=document.createElement('canvas'),g=c.getContext('2d'),font=(z,b)=>`${b?700:400} ${z}px 'Hind Siliguri',sans-serif`;
- const add=(text,z=22,b=false,al='left')=>{g.font=font(z,b);let line='';for(const ch of new Intl.Segmenter('bn').segment(String(text))){if(g.measureText(line+ch.segment).width>W-16&&line){rows.push([line,z,b,al]);line=''}line+=ch.segment}rows.push([line,z,b,al])};
- const hr=()=>rows.push(['-'.repeat(46),20,false,'center']);
- add(ac.shop||'মুদি দোকানের খাতা',30,true,'center');
- [ac.addr,ac.phone].filter(Boolean).forEach(v=>add(v,20,false,'center'));
- hr();add(new Date(x.t).toLocaleString('bn-BD',{dateStyle:'medium',timeStyle:'short'}),20);add('ক্রেতা: '+(x.who||'নগদ ক্রেতা'),20);hr();
- x.lines.forEach(l=>{add(l.name);add(`${amount(l.n,l.unit||'')}${l.price!=null?' × '+money(l.curOn,l.price)+' = '+money(l.curOn,l.price*l.n):''}`,22,false,'right');const d=off(l.mrp,l.price,l.n);if(d)add('MRP '+money(l.curOn,l.mrp)+' · ছাড় '+money(l.curOn,d),20,false,'right')});
+const PR={method:'rawbt',width:384,font:'Hind Siliguri',shopSize:30,headSize:20,itemSize:22,totalSize:28,footSize:22,bold:false,gap:1.5,margin:8,feed:3,copies:1,dark:160,cut:false,auto:false,shop:'',top:'',foot:'ধন্যবাদ',addr:true,phone:true,date:true,who:true,mrp:true,paid:true};
+const prc=()=>({...PR,...(D.pr||{})});
+function billCanvas(t){
+ const x=typeof t=='object'?t:D.sales.find(s=>s.t==t),ac=D.acc||{},p=prc(),W=+p.width,M=+p.margin,rows=[];
+ const c=document.createElement('canvas'),g=c.getContext('2d'),font=(z,b)=>`${b||p.bold?700:400} ${z}px '${p.font}',sans-serif`;
+ const add=(text,z,b=false,al='left')=>{g.font=font(z,b);let line='';for(const ch of new Intl.Segmenter('bn').segment(String(text))){if(g.measureText(line+ch.segment).width>W-2*M&&line){rows.push([line,z,b,al]);line=''}line+=ch.segment}rows.push([line,z,b,al])};
+ const hr=()=>rows.push([null,14]);
+ const H=+p.headSize,I=+p.itemSize,T=+p.totalSize;
+ add(p.shop||ac.shop||'মুদি দোকানের খাতা',+p.shopSize,true,'center');
+ [p.addr&&ac.addr,p.phone&&ac.phone,...p.top.split('\n')].filter(Boolean).forEach(v=>add(v,H,false,'center'));
+ hr();if(p.date)add(new Date(x.t).toLocaleString('bn-BD',{dateStyle:'medium',timeStyle:'short'}),H);if(p.who)add('ক্রেতা: '+(x.who||'নগদ ক্রেতা'),H);if(p.date||p.who)hr();
+ x.lines.forEach(l=>{add(l.name,I);add(`${amount(l.n,l.unit||'')}${l.price!=null?' × '+money(l.curOn,l.price)+' = '+money(l.curOn,l.price*l.n):''}`,I,false,'right');const d=off(l.mrp,l.price,l.n);if(d&&p.mrp)add('MRP '+money(l.curOn,l.mrp)+' · ছাড় '+money(l.curOn,d),H,false,'right')});
  const saved=x.lines.reduce((a,l)=>a+off(l.mrp,l.price,l.n),0);
- hr();if(saved)add('MRP থেকে ছাড়: '+tk(saved),22,true,'right');add('মোট: '+tk(x.total),28,true,'right');add('জমা: '+tk(x.paid),22,false,'right');
- if(x.paid<x.total)add('বাকি: '+tk(x.total-x.paid),22,true,'right');
- hr();add('ধন্যবাদ',22,false,'center');
- c.width=W;c.height=rows.reduce((a,r)=>a+r[1]*1.5,30);
+ hr();if(saved&&p.mrp)add('MRP থেকে ছাড়: '+tk(saved),I,true,'right');add('মোট: '+tk(x.total),T,true,'right');
+ if(p.paid){add('জমা: '+tk(x.paid),I,false,'right');if(x.paid<x.total)add('বাকি: '+tk(x.total-x.paid),I,true,'right')}
+ if(p.foot){hr();p.foot.split('\n').forEach(v=>add(v,+p.footSize,false,'center'))}
+ c.width=W;c.height=Math.ceil(rows.reduce((a,r)=>a+r[1]*p.gap,20));
  g.fillStyle='#fff';g.fillRect(0,0,W,c.height);g.fillStyle='#000';g.textBaseline='top';
- let y=10;for(const[text,z,b,al]of rows){g.font=font(z,b);g.textAlign=al;g.fillText(text,al=='center'?W/2:al=='right'?W-8:8,y);y+=z*1.5}
- return c.toDataURL('image/png');
+ let y=10;for(const[text,z,b,al]of rows){if(text===null){for(let i=M;i<W-M;i+=12)g.fillRect(i,Math.round(y+z/2),7,2)}else{g.font=font(z,b);g.textAlign=al;g.fillText(text,al=='center'?W/2:al=='right'?W-M:M,y)}y+=z*p.gap}
+ return c;
+}
+const drawBill=t=>billCanvas(t).toDataURL('image/png');
+/* ESC/POS রাস্টার বানিয়ে সরাসরি RawBT-তে পাঠানো */
+function escpos(c){
+ const p=prc(),W=c.width,H=c.height,d=c.getContext('2d').getImageData(0,0,W,H).data,wb=W/8,one=[27,64];
+ for(let y0=0;y0<H;y0+=128){const h=Math.min(128,H-y0);one.push(29,118,48,0,wb&255,wb>>8,h&255,h>>8);
+  for(let y=y0;y<y0+h;y++)for(let i=0;i<wb;i++){let v=0;for(let k=0;k<8;k++){const q=(y*W+i*8+k)*4;if(d[q]*.3+d[q+1]*.59+d[q+2]*.11<p.dark)v|=128>>k}one.push(v)}}
+ for(let i=0;i<p.feed;i++)one.push(10);
+ if(p.cut)one.push(29,86,66,0);
+ let all=[];for(let i=0;i<p.copies;i++)all=all.concat(one);
+ let bin='';for(let i=0;i<all.length;i+=8192)bin+=String.fromCharCode(...all.slice(i,i+8192));
+ return btoa(bin);
 }
 function printBill(t){
+ const c=billCanvas(t);
+ if(prc().method=='rawbt'){location.href='intent:base64,'+escpos(c)+'#Intent;scheme=rawbt;package=ru.a402d.rawbtprinter;end;';return}
  let p=$('print');if(!p){p=document.createElement('div');p.id='print';document.body.appendChild(p)}
- p.innerHTML='';const img=new Image();img.onload=()=>window.print();img.src=drawBill(t);p.appendChild(img);
+ p.innerHTML='';const img=new Image();img.onload=()=>window.print();img.src=c.toDataURL('image/png');img.style.width=prc().width>384?'72mm':'48mm';p.appendChild(img);
 }
 function shareBill(t){
  const url=drawBill(t),bytes=Uint8Array.from(atob(url.split(',')[1]),c=>c.charCodeAt(0));
@@ -718,6 +735,25 @@ V.set=()=>{
  if(sub==='qr'){const c=qrCfg();return `<button onclick="sub=false;show()">ফিরে যান</button><h2>QR কোড সেটিং</h2><label>পেমেন্ট QR-এর ছবি<input type="file" accept="image/*" onchange="qrUpload(this.files[0])"></label>${c.img?`<img src="${esc(c.img)}" alt="" style="max-width:220px;display:block"><p>${c.upi?'UPI QR পড়া হয়েছে।':'এই ছবিতে UPI QR পাওয়া যায়নি।'}</p>`:''}`}
  return setForm2()+(sub?'':`<button style="width:100%;text-align:left;margin-top:8px" onclick="sub='qr';show()">QR কোড সেটিং</button>`);
 };
+/* প্রিন্ট সেটিং */
+const sample=()=>({t:Date.now(),who:'রাম বাবু',total:215,paid:150,lines:[{name:'মিনিকেট চাল',n:2,unit:'',price:60,mrp:65},{name:'সরষের তেল',n:1,unit:'',price:95,mrp:110}]});
+function prPreview(){const i=$('prv');if(i)i.src=drawBill(sample())}
+function setPr(k,v){(D.pr=D.pr||{})[k]=v;save();prPreview();say('প্রিন্ট সেটিং সেভ হয়েছে।')}
+function printSet(){
+ const p=prc();
+ const pick=(k,l,o)=>`<label class="row"><span>${l}</span><select onchange="setPr('${k}',isNaN(this.value)?this.value:+this.value)">${o.map(([v,x])=>`<option value="${v}" ${v==p[k]?'selected':''}>${x}</option>`).join('')}</select></label>`;
+ const range=(k,l,a,b,st=1)=>`<label>${l}: <b>${bn(p[k])}</b><input type="range" style="width:100%" min="${a}" max="${b}" step="${st}" value="${p[k]}" oninput="this.previousElementSibling.textContent=bn(this.value);setPr('${k}',+this.value)"></label>`;
+ const tick=(k,l)=>`<label class="row"><span>${l}</span><input type="checkbox" ${p[k]?'checked':''} onchange="setPr('${k}',this.checked)"></label>`;
+ setTimeout(prPreview);
+ return `<button onclick="sub=false;show()">ফিরে যান</button><h2>প্রিন্ট সেটিং</h2>
+ ${pick('method','কীভাবে প্রিন্ট হবে',[['rawbt','সরাসরি RawBT'],['browser','ব্রাউজার প্রিন্ট']])}${pick('width','কাগজের মাপ',[[384,'৫৮ মিমি'],[576,'৮০ মিমি']])}${tick('auto','বিল হলেই নিজে থেকে প্রিন্ট')}
+ <h2>লেখার সাইজ ও ধরন</h2>${pick('font','লেখার স্টাইল',FONTS)}${range('shopSize','দোকানের নাম',18,64)}${range('headSize','ঠিকানা, তারিখ, ক্রেতা',14,44)}${range('itemSize','জিনিসের নাম ও দাম',14,48)}${range('totalSize','মোট টাকা',18,60)}${range('footSize','নিচের লেখা',14,44)}${tick('bold','সব লেখা মোটা')}
+ <h2>কাগজ ও ছাপা</h2>${range('gap','লাইনের ফাঁক',1.1,2.2,.1)}${range('margin','দুই পাশের ফাঁক',0,40)}${range('dark','ছাপার গাঢ়ত্ব',80,230,5)}${range('feed','শেষে ফাঁকা লাইন',0,10)}${range('copies','কত কপি',1,5)}${tick('cut','কাগজ কাটুন (কাটার থাকলে)')}
+ <h2>বিলে কী থাকবে</h2><label>দোকানের নাম (খালি রাখলে অ্যাকাউন্টের নাম)<input style="width:100%" value="${esc(p.shop)}" onchange="setPr('shop',this.value)"></label><label>উপরে বাড়তি লেখা<textarea style="width:100%" onchange="setPr('top',this.value)">${esc(p.top)}</textarea></label><label>নিচের লেখা<textarea style="width:100%" onchange="setPr('foot',this.value)">${esc(p.foot)}</textarea></label>${tick('addr','ঠিকানা')}${tick('phone','ফোন নম্বর')}${tick('date','তারিখ ও সময়')}${tick('who','ক্রেতার নাম')}${tick('mrp','MRP ও ছাড়')}${tick('paid','জমা ও বাকি')}
+ <h2>নমুনা বিল</h2><img id="prv" alt="নমুনা বিল" style="width:100%;max-width:${p.width}px;display:block;border:1px solid var(--line)"><button class="p" style="width:100%;margin-top:8px" onclick="printBill(sample())">টেস্ট প্রিন্ট</button><button style="width:100%;margin-top:8px" onclick="delete D.pr;save();show()">আগের মতো করুন</button>`;
+}
+const setForm3=V.set;
+V.set=()=>sub==='print'?printSet():setForm3()+(sub?'':`<button style="width:100%;text-align:left;margin-top:8px" onclick="sub='print';show()">🖨 প্রিন্ট সেটিং</button>`);
 /* ট্যাব বদলালে অসমাপ্ত কাজ মনে রাখা */
 const kept={};
 const fields=()=>[...document.querySelectorAll('#v input:not([type=file]),#v textarea,#v select')];
@@ -756,6 +792,9 @@ function withSplit(k,key,run){
 const plainSell=sell,plainBuy=saveBuy;
 sell=()=>withSplit('sell','sales',plainSell);
 saveBuy=()=>withSplit('buy','buys',plainBuy);
+/* বিল হলেই প্রিন্ট */
+const sellNoPrint=sell;
+sell=()=>{const old=new Set(D.sales);sellNoPrint();const x=D.sales.find(r=>!old.has(r));if(x&&prc().auto)printBill(x.t)};
 </script>
 </body>
 </html>
