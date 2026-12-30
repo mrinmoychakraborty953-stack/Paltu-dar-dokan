@@ -718,6 +718,27 @@ V.set=()=>{
  if(sub==='qr'){const c=qrCfg();return `<button onclick="sub=false;show()">ফিরে যান</button><h2>QR কোড সেটিং</h2><label>পেমেন্ট QR-এর ছবি<input type="file" accept="image/*" onchange="qrUpload(this.files[0])"></label>${c.img?`<img src="${esc(c.img)}" alt="" style="max-width:220px;display:block"><p>${c.upi?'UPI QR পড়া হয়েছে।':'এই ছবিতে UPI QR পাওয়া যায়নি।'}</p>`:''}`}
  return setForm2()+(sub?'':`<button style="width:100%;text-align:left;margin-top:8px" onclick="sub='qr';show()">QR কোড সেটিং</button>`);
 };
+/* ট্যাব বদলালে অসমাপ্ত কাজ মনে রাখা */
+const kept={};
+const fields=()=>[...document.querySelectorAll('#v input:not([type=file]),#v textarea,#v select')];
+const dirty=e=>e.tagName=='SELECT'?[...e.options].some(o=>o.selected!=o.defaultSelected)&&!(e.selectedIndex==0&&![...e.options].some(o=>o.defaultSelected)):e.type=='checkbox'||e.type=='radio'?e.checked!=e.defaultChecked:e.value!=e.defaultValue;
+const plainGo=go;
+go=k=>{
+ if(k==tab){delete kept[k];return plainGo(k)}
+ kept[tab]={bill,buyView,sub,edit,q,deco,y:scrollY,
+  f:fields().map((e,i)=>dirty(e)?{key:e.id||i,v:e.value,c:e.checked}:null).filter(Boolean),
+  box:[...document.querySelectorAll('#v [id$="box"]')].map(b=>[b.id,b.style.display]),
+  open:[...document.querySelectorAll('#v details')].map(d=>d.open)};
+ plainGo(k);
+ const s=kept[k];if(!s)return;
+ ({bill,buyView,sub,edit,q,deco}=s);show();
+ const all=fields();
+ for(const x of s.f){const e=typeof x.key=='string'?$(x.key):all[x.key];if(e){e.value=x.v;if('c'in x&&(e.type=='checkbox'||e.type=='radio'))e.checked=x.c}}
+ for(const[id,d]of s.box)if($(id))$(id).style.display=d;
+ document.querySelectorAll('#v details').forEach((d,i)=>{if(s.open[i]!==undefined)d.open=s.open[i]});
+ if(tab=='sell'&&$('qrb'))drawQR();
+ scrollTo(0,s.y);
+};
 </script>
 </body>
 </html>
