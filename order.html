@@ -58,7 +58,8 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const bn=n=>Number(n).toLocaleString('bn-BD');
 const num=s=>parseFloat(String(s).replace(/[০-৯]/g,d=>'০১২৩৪৫৬৭৮৯'.indexOf(d)))||0;
 const DB=(new URLSearchParams(location.search).get('db')||'').replace(/\/+$/,'');
-let rows=[],cur='৳',delivery=false;
+const isTk=c=>!c||['৳','টাকা'].includes(c.trim()),cash=(c,n)=>isTk(c)?n+' টাকা':c+n;
+let rows=[],cur='টাকা',delivery=false;
 const pickup=()=>!delivery||$('pickup').checked;
 function mode(){$('send').textContent=B.send.t||(pickup()?'এই পণ্যগুলো একসাথে প্যাকিং এর অনুরোধ পাঠান':'এই পণ্যগুলো একসাথে অর্ডার পাঠান');$('addr').hidden=pickup();$('addr').required=!pickup()}
 const picked=()=>rows.map((p,i)=>({...p,n:num($('q'+i).value)})).filter(p=>p.n>0);
@@ -74,7 +75,7 @@ const lcfg=x=>{const l=(x||{}).list||{},o={cols:+l.cols||1};for(const k in LF)o[
 function cardText(v,L){return [1,2,3,4].map(n=>{const h=Object.keys(LF).filter(k=>+L[k].line==n&&v[k]).map(k=>`<span style="${{l:'',c:'margin:0 auto',r:'margin-left:auto'}[L[k].al]||''}">${v[k]}</span>`).join('');return h?`<div style="display:flex;flex-wrap:wrap;gap:0 6px">${h}</div>`:''}).join('')}
 let B=BDEF,L=lcfg(),only=false;
 function info(p){const t=p.company?' ('+p.company+')':'',n=t&&p.name.endsWith(t)?p.name.slice(0,-t.length):p.name;
- return cardText({name:'<b>'+esc(n)+'</b>',company:esc(p.company||''),price:(p.sym?esc(cur):'')+bn(p.price)+(p.mrp>p.price?' <small>MRP '+bn(p.mrp)+'</small>':''),unit:p.unit?'/ '+esc(p.unit):''},L)}
+ return cardText({name:'<b>'+esc(n)+'</b>',company:esc(p.company||''),price:(p.sym?esc(cash(cur,bn(p.price))):bn(p.price))+(p.mrp>p.price?' <small>MRP '+bn(p.mrp)+'</small>':''),unit:p.unit?'/ '+esc(p.unit):''},L)}
 function dress(x){
  L=lcfg(x);$('list').className=L.cols>1?'g':'';$('list').style.gridTemplateColumns=`repeat(${L.cols},minmax(0,1fr))`;
  B={};for(const k in BDEF)B[k]={...BDEF[k],...((x||{})[k]||{})};
@@ -123,7 +124,7 @@ function seeTab(n){
 function drawReqs(){
  $('rn').textContent=reqs().filter(x=>!x.done).length||'';
  const l=(found||reqs()).filter(x=>cur_tab==2?x.done:!x.done).reverse();
- $('reqs').innerHTML=l.map(x=>`<div class="req"><small>${esc(new Date(x.t).toLocaleString('bn-BD'))}</small><p>${esc(x.items)}</p><b>মোট: ${esc(x.cur)}${bn(x.amt)}</b>${x.done?'':`<button type="button" class="ub" onclick="took(${+x.t})">পণ্য নেওয়া হয়ে গেছে</button>`}</div>`).join('')||`<p>${cur_tab==2?'কোনো পুরোনো অনুরোধ নেই।':'এখন কোনো অনুরোধ পাঠানো নেই।'}</p>`;
+ $('reqs').innerHTML=l.map(x=>`<div class="req"><small>${esc(new Date(x.t).toLocaleString('bn-BD'))}</small><p>${esc(x.items)}</p><b>মোট: ${esc(cash(x.cur,bn(x.amt)))}</b>${x.done?'':`<button type="button" class="ub" onclick="took(${+x.t})">পণ্য নেওয়া হয়ে গেছে</button>`}</div>`).join('')||`<p>${cur_tab==2?'কোনো পুরোনো অনুরোধ নেই।':'এখন কোনো অনুরোধ পাঠানো নেই।'}</p>`;
 }
 function took(t){const x=(found||reqs()).find(r=>r.t==t);if(x){x.done=true;keepReqs();drawReqs()}}
 async function load(){
@@ -133,7 +134,7 @@ async function load(){
   const d=await r.json();
   if(d){contact(d);paint(d.look||{});dress(d.btn);if(d.shop)$('shop').textContent=$('sname').textContent=d.shop}
   if(!d||!d.open)return $('info').textContent='এখন অনলাইন অর্ডার বন্ধ আছে।';
-  $('shop').textContent=$('sname').textContent=d.shop||'অনলাইন দোকান';cur=d.cur||'৳';
+  $('shop').textContent=$('sname').textContent=d.shop||'অনলাইন দোকান';cur=isTk(d.cur)?'টাকা':d.cur;
   $('info').innerHTML=(d.lines||[]).map(esc).join('<br>');
   paint(d.look||{});rows=d.products||[];delivery=!!d.delivery;$('self').hidden=!delivery;mode();
   if(!delivery)$('info').innerHTML+='<br><b>এখন ডেলিভারি বন্ধ। অর্ডার বুক করে দোকান থেকে নিয়ে যান।</b>';
@@ -142,7 +143,7 @@ async function load(){
   if(!rows.length)$('msg').textContent='এখনো কোনো পণ্য যোগ করা হয়নি।';
  }catch(e){$('info').textContent='দোকানের তথ্য আনা যায়নি। ইন্টারনেট দেখে আবার খুলুন।'}
 }
-function byMoney(i){const a=num($('m'+i).value),p=rows[i];const low=a>0&&a<(p.minTk||0);$('pw').textContent=low?'কমপক্ষে '+cur+bn(p.minTk)+' টাকার নিতে হবে।':'';$('q'+i).value=!low&&a>0&&p.price>0?+(a/p.price).toFixed(6):'';sum()}
+function byMoney(i){const a=num($('m'+i).value),p=rows[i];const low=a>0&&a<(p.minTk||0);$('pw').textContent=low?'কমপক্ষে '+bn(p.minTk)+' টাকার নিতে হবে।':'';$('q'+i).value=!low&&a>0&&p.price>0?+(a/p.price).toFixed(6):'';sum()}
 function byQty(i){const m=$('m'+i),n=num($('q'+i).value);if(m)m.value=n>0?Math.round(n*rows[i].price*100)/100:'';sum()}
 let vq=null;
 const norm=s=>String(s??'').normalize('NFD').toLowerCase().replace(/য\u09bc/g,'y').replace(/[\u09bc\u0981]/g,'').replace(/ী/g,'ি').replace(/ূ/g,'ু').replace(/ঈ/g,'ই').replace(/ঊ/g,'উ').replace(/[ষশ]/g,'স').replace(/ণ/g,'ন').replace(/য/g,'জ').replace(/ড/g,'র').replace(/ং/g,'ঙ').replace(/ৎ/g,'ত').replace(/[।,.?!()\-]/g,' ').replace(/\s+/g,' ').trim();
@@ -166,7 +167,7 @@ function voice(){
  listen(t=>rows.some(p=>near(namesOf(p),t)),t=>{$('sq').value=vq=t;filter();$('msg').textContent=rows.some(p=>near(namesOf(p),t))?'শুনেছি: '+t:'"'+t+'" পাওয়া যায়নি।'},e=>$('msg').textContent=e&&e.error=='not-allowed'?'মাইক্রোফোনের অনুমতি দিন।':'শোনা যায়নি, আবার চেষ্টা করুন।');
  $('msg').textContent='বলুন, শুনছি…';
 }
-function sum(){$('sum').textContent='মোট: '+cur+bn(total());update()}
+function sum(){$('sum').textContent='মোট: '+cash(cur,bn(total()));update()}
 function update(){
  if(!$('gather'))return;
  const n=picked().length;

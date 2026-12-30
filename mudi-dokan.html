@@ -101,7 +101,8 @@ try{D=JSON.parse(localStorage.getItem('mudi'))||D}catch(e){}
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const num=s=>parseFloat(String(s).replace(/[০-৯]/g,d=>'০১২৩৪৫৬৭৮৯'.indexOf(d)))||0;
-const tk=n=>(D.cur||'৳')+(Math.round(n*100)/100).toLocaleString('bn-BD');
+const isTk=c=>!c||['৳','টাকা'].includes(c.trim()),cash=(c,n)=>isTk(c)?n+' টাকা':c+n;
+const tk=n=>cash(D.cur,(Math.round(n*100)/100).toLocaleString('bn-BD'));
 const off=(mrp,price,n)=>mrp>price?Math.round((mrp-price)*n*100)/100:0;
 const cartOff=()=>Object.entries(cart).reduce((a,[k,n])=>{const{u}=unit(k);return a+off(u.mrp,u.price,n)},0);
 const money=(on,n)=>on===false?bn(Math.round(n*100)/100):tk(n);
@@ -142,7 +143,7 @@ stock(){
  <label>পণ্যের বর্ণনা (ছবিতে ক্লিক করলে গ্রাহক দেখবেন)<textarea id="desc" rows="3" maxlength="500" style="width:100%">${esc(e.desc||'')}</textarea></label><label>কোম্পানি (না থাকলে খালি)<input id="co" list="colist" value="${esc(e.company||'')}"></label><datalist id="colist">${[...new Set(D.items.map(i=>i.company).filter(Boolean))].map(c=>`<option value="${esc(c)}">`).join('')}</datalist>
  ${tog('gon','গ্রেড',e.gradeOn??!!e.grade,'gbox')}<div id="gbox" style="display:${(e.gradeOn??!!e.grade)?'block':'none'}"><label>গ্রেডের নাম (নিজের মতো লিখুন)<input id="gr" list="glist" value="${esc(e.grade||'')}"></label><datalist id="glist">${[...new Set([...D.items.map(i=>i.grade),...grades()].filter(Boolean))].map(g=>`<option value="${esc(g)}">`).join('')}</datalist></div>
  ${tog('fon','ফ্লেভার',e.flavorOn??!!e.flavor,'fbox')}<div id="fbox" style="display:${(e.flavorOn??!!e.flavor)?'block':'none'}">${f('fl','ফ্লেভারের নাম',e.flavor)}</div>
- ${f('u1','প্রথম একক (যেমন: কেজি, পিস)',e.unit)}${tog('byt','টাকার অঙ্কে কেনা',!!e.byTk,'tbox')}<div id="tbox" style="display:${e.byTk?'block':'none'}">${f('mt','সর্বনিম্ন কত টাকার নেওয়া যাবে',e.minTk||'',1)}</div>${tog('con','টাকার একক',e.curOn!==false,'cbox')}<div id="cbox" style="display:${e.curOn!==false?'block':'none'}"><label>টাকার একক (সব পণ্যে একই থাকবে)<select style="width:100%" onchange="D.cur=this.value;save();say('টাকার একক সেভ হয়েছে।')">${['৳','₹','টাকা ','Tk ','Rs ','$'].map(c=>`<option value="${c}" ${c==(D.cur||'৳')?'selected':''}>${c}</option>`).join('')}</select></label></div>${f('b','কেনা দাম (প্রথম এককের)',e.cost,1)}${f('mrp','MRP (প্রথম এককের, না থাকলে খালি)',e.mrp||'',1)}${f('s','বিক্রি দাম (প্রথম এককের)',e.price,1)}${f('k','স্টক কত আছে (প্রথম এককে)',e.stock,1)}${alt(2)}${alt(3)}
+ ${f('u1','প্রথম একক (যেমন: কেজি, পিস)',e.unit)}${tog('byt','টাকার অঙ্কে কেনা',!!e.byTk,'tbox')}<div id="tbox" style="display:${e.byTk?'block':'none'}">${f('mt','সর্বনিম্ন কত টাকার নেওয়া যাবে',e.minTk||'',1)}</div>${tog('con','টাকার একক',e.curOn!==false,'cbox')}<div id="cbox" style="display:${e.curOn!==false?'block':'none'}"><label>টাকার একক (সব পণ্যে একই থাকবে)<select style="width:100%" onchange="D.cur=this.value;save();say('টাকার একক সেভ হয়েছে।')">${['টাকা','₹','Tk ','Rs ','$'].map(c=>`<option value="${c}" ${c==(isTk(D.cur)?'টাকা':D.cur)?'selected':''}>${c}</option>`).join('')}</select></label></div>${f('b','কেনা দাম (প্রথম এককের)',e.cost,1)}${f('mrp','MRP (প্রথম এককের, না থাকলে খালি)',e.mrp||'',1)}${f('s','বিক্রি দাম (প্রথম এককের)',e.price,1)}${f('k','স্টক কত আছে (প্রথম এককে)',e.stock,1)}${alt(2)}${alt(3)}
  <h2>ছবি (৩টি)</h2>${[0,1,2].map(n=>`<div class="row"><span id="pv${n}">${pic(pics[n],64)||'ছবি '+bn(n+1)}</span><input type="file" accept="image/*" style="width:180px" onchange="setPic(${n},this.files[0])"><button onclick="setPic(${n})" aria-label="ছবি সরান">✕</button></div>`).join('')}
  <button class="p" onclick="keep()">পণ্য সেভ করুন</button> ${edit?`<button onclick="drop()">মুছে ফেলুন</button>${e.gradeOn??!!e.grade?' <button onclick="copyGrade()">অন্য গ্রেড যোগ</button>':''}`:''}
  <h2>সব পণ্য</h2>${D.items.map(i=>`<div class="row"><span>${esc(i.name)}<small>দাম ${money(i.curOn,i.price)} · স্টক ${bn(i.stock)} ${esc(i.unit||'')}${i.stock<=5?' · কম আছে':''}</small>${(i.photos||[]).map(p=>pic(p,40)).join('')}</span><button onclick="edit=${i.id};draft=null;show();scrollTo(0,0)">বদলান</button></div>`).join('')}`},
@@ -365,7 +366,7 @@ function billCanvas(t){
  hr();if(saved&&p.mrp)add('MRP থেকে ছাড়: '+tk(saved),I,true,'right');add('মোট: '+tk(x.total),T,true,'right');
  if(p.paid){add('জমা: '+tk(x.paid),I,false,'right');if(x.paid<x.total)add('বাকি: '+tk(x.total-x.paid),I,true,'right')}
  const due=r2(x.total-x.paid),amt=due>0?due:r2(x.total),qr=(x.qr??!!(D.qr||{}).on)&&(p.qr=='always'||(p.qr=='due'&&due>0))?qrPic(amt):null;
- if(qr){hr();if(D.qr.upi&&window.QRCode)add('স্ক্যান করুন: ₹'+amt.toFixed(2),I,true,'center');const w=Math.min(+p.qrSize,W-2*M),h=Math.round(w*qr.height/qr.width);rows.push([qr,(h+24)/p.gap,w,h])}
+ if(qr){hr();if(D.qr.upi&&window.QRCode)add('স্ক্যান করুন: '+amt.toFixed(2)+' টাকা',I,true,'center');const w=Math.min(+p.qrSize,W-2*M),h=Math.round(w*qr.height/qr.width);rows.push([qr,(h+24)/p.gap,w,h])}
  if(p.foot){hr();p.foot.split('\n').forEach(v=>add(v,+p.footSize,false,'center'))}
  c.width=W;c.height=Math.ceil(rows.reduce((a,r)=>a+r[1]*p.gap,20));
  g.fillStyle='#fff';g.fillRect(0,0,W,c.height);g.fillStyle='#000';g.textBaseline='top';
@@ -434,7 +435,7 @@ const LF={name:'নাম',company:'কোম্পানি',price:'দাম',
 const lcfg=x=>{const l=(x||{}).list||{},o={cols:+l.cols||1};for(const k in LF)o[k]={...LDEF[k],...(l[k]||{})};return o};
 function cardText(v,L){return [1,2,3,4].map(n=>{const h=Object.keys(LF).filter(k=>+L[k].line==n&&v[k]).map(k=>`<span style="${{l:'',c:'margin:0 auto',r:'margin-left:auto'}[L[k].al]||''}">${v[k]}</span>`).join('');return h?`<div style="display:flex;flex-wrap:wrap;gap:0 6px">${h}</div>`:''}).join('')}
 function setList(k,f,v){D.btn=D.btn||{};const l=lcfg(D.btn);if(f)l[k][f]=v;else l.cols=+v;D.btn.list=l;if(save()){$('lpv').innerHTML=lview();say('সেভ হয়েছে।')}}
-function lview(){const L=lcfg(D.btn),h=cardText({name:'<b>থিন অ্যারারুট</b>',company:'Britannia',price:'৳৫৪',unit:'/ প্যাকেট'},L);return `<div style="display:grid;grid-template-columns:repeat(${L.cols},minmax(0,1fr));gap:6px">${[1,2,3].slice(0,Math.max(L.cols,2)).map(()=>`<div style="border:1px solid #bbb;border-radius:8px;padding:6px;font-size:13px;overflow-wrap:anywhere">${h}</div>`).join('')}</div>`}
+function lview(){const L=lcfg(D.btn),h=cardText({name:'<b>থিন অ্যারারুট</b>',company:'Britannia',price:'৫৪ টাকা',unit:'/ প্যাকেট'},L);return `<div style="display:grid;grid-template-columns:repeat(${L.cols},minmax(0,1fr));gap:6px">${[1,2,3].slice(0,Math.max(L.cols,2)).map(()=>`<div style="border:1px solid #bbb;border-radius:8px;padding:6px;font-size:13px;overflow-wrap:anywhere">${h}</div>`).join('')}</div>`}
 function listSet(){const L=lcfg(D.btn),op=(a,c)=>a.map(([v,t])=>`<option value="${v}" ${v==c?'selected':''}>${t}</option>`).join('');
  return `<h3>পণ্য সাজান</h3><div id="lpv">${lview()}</div><label>এক লাইনে কটা পণ্য<select onchange="setList('','',this.value)">${op([[1,'১টা'],[2,'২টা'],[3,'৩টা']],L.cols)}</select></label>`+Object.keys(LF).map(k=>`<label>${LF[k]} কোথায়<select onchange="setList('${k}','line',+this.value)">${op([[1,'১ম লাইন'],[2,'২য় লাইন'],[3,'৩য় লাইন'],[4,'৪র্থ লাইন'],[0,'দেখাবে না']],L[k].line)}</select><select aria-label="${LF[k]} কোন পাশে" onchange="setList('${k}','al',this.value)">${op([['l','বাঁ পাশে'],['c','মাঝে'],['r','ডান পাশে']],L[k].al)}</select></label>`).join('')}
 function decoSet(){
@@ -475,7 +476,7 @@ async function publish(){
  const o=D.online;
  const products=D.items.filter(i=>i.stock>0).flatMap(i=>[{n:i.unit,f:1,price:i.price,mrp:i.mrp},...(i.alt||[])].map((u,k)=>({id:i.id,k,f:u.f,name:i.name,company:i.company||'',aka:i.aka||'',desc:i.desc||'',byTk:!!i.byTk,minTk:i.minTk||0,...(k?{}:{pics:(i.photos||[]).filter(Boolean)}),unit:u.n||'',price:u.price,mrp:u.mrp||0,sym:i.curOn!==false,photo:(i.photos||[]).find(Boolean)||''})).filter(u=>u.f<=i.stock));
  const skip=['wa',...(o.delivery?[]:['area','fee','time'])];
- const body=JSON.stringify({open:!!o.open,delivery:!!o.delivery,shop:(D.acc||{}).shop||'',look:D.web||{},btn:D.btn||{},phone:(D.acc||{}).phone||'',addr:(D.acc||{}).addr||'',cur:D.cur||'৳',lines:ONLINE.filter(([k])=>!skip.includes(k)&&o[k]).map(([k,l])=>l.split(' (')[0]+': '+o[k]),products});
+ const body=JSON.stringify({open:!!o.open,delivery:!!o.delivery,shop:(D.acc||{}).shop||'',look:D.web||{},btn:D.btn||{},phone:(D.acc||{}).phone||'',addr:(D.acc||{}).addr||'',cur:isTk(D.cur)?'টাকা':D.cur,lines:ONLINE.filter(([k])=>!skip.includes(k)&&o[k]).map(([k,l])=>l.split(' (')[0]+': '+o[k]),products});
  if(body==lastSent)return;
  await api('/shop/info',await token(),{method:'PUT',body});lastSent=body;
 }
@@ -728,7 +729,7 @@ function drawQR(){
  box.innerHTML='';if(!c.img){box.textContent='সেটিং → QR কোড সেটিং-এ আপনার QR-এর ছবি দিন।';return}
  if(!(amt>0))return;
  const d=document.createElement('div');d.style.cssText='display:inline-block;background:#fff;padding:12px';box.append(d);
- if(c.upi&&window.QRCode){const[h,qs]=c.upi.split('?');new QRCode(d,{text:h+'?'+qs.split('&').filter(x=>!/^(am|cu|sign)=/i.test(x)).join('&')+'&am='+amt.toFixed(2)+'&cu=INR',width:200,height:200,correctLevel:QRCode.CorrectLevel.M});box.append(Object.assign(document.createElement('p'),{textContent:'স্ক্যান করুন: ₹'+amt.toFixed(2)}))}
+ if(c.upi&&window.QRCode){const[h,qs]=c.upi.split('?');new QRCode(d,{text:h+'?'+qs.split('&').filter(x=>!/^(am|cu|sign)=/i.test(x)).join('&')+'&am='+amt.toFixed(2)+'&cu=INR',width:200,height:200,correctLevel:QRCode.CorrectLevel.M});box.append(Object.assign(document.createElement('p'),{textContent:'স্ক্যান করুন: '+amt.toFixed(2)+' টাকা'}))}
  else{d.innerHTML=`<img src="${esc(c.img)}" alt="পেমেন্ট QR" style="width:200px">`;box.append(Object.assign(document.createElement('p'),{textContent:'টাকার অঙ্ক নিজে লিখতে হবে: '+amt.toFixed(2)}))}
 }
 document.addEventListener('input',e=>{if(e.target.id==='paid')drawQR()});
