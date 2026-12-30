@@ -19,12 +19,15 @@ button{background:#a3172b;color:#fff;border:0}
 #logo img{object-fit:contain}
 #sname{position:absolute;left:0;right:0;bottom:calc(36px + env(safe-area-inset-bottom,0px));text-align:center;font-size:26px;text-shadow:0 1px 6px #000}
 @keyframes away{to{opacity:0;visibility:hidden}}
+#find{display:flex;gap:8px;margin:10px 0}#find[hidden]{display:none}#find input{flex:1;min-width:0}#find button{width:48px;flex:none;font-size:20px;padding:8px}
+.r .in{display:flex;flex-direction:column;gap:4px}.r .in input{width:92px;padding:8px}.r[hidden]{display:none}
 </style>
 </head>
 <body>
 <div id="splash" aria-hidden="true"><div id="bg"></div><div id="logo"><img src="logo.gif" alt="" onload="document.getElementById('bg').style.backgroundImage='url('+this.src+')'" onerror="if(this.dataset.png)this.parentNode.textContent='🛒';else{this.dataset.png=1;this.src='logo.png'}"></div><b id="sname">অনলাইন দোকান</b></div>
 <h1 id="shop">অনলাইন দোকান</h1>
 <p id="info">লোড হচ্ছে…</p>
+<div id="find" hidden><input id="sq" type="search" placeholder="পণ্য খুঁজুন" aria-label="পণ্য খুঁজুন" oninput="filter()"><button type="button" onclick="voice()" aria-label="ভয়েস সার্চ">🎤</button></div>
 <div id="list"></div>
 <form id="form" hidden>
 <b id="sum"></b>
@@ -43,7 +46,7 @@ const num=s=>parseFloat(String(s).replace(/[০-৯]/g,d=>'০১২৩৪৫৬
 const DB=(new URLSearchParams(location.search).get('db')||'').replace(/\/+$/,'');
 let rows=[],cur='৳',delivery=false;
 const pickup=()=>!delivery||$('pickup').checked;
-function mode(){$('addr').hidden=pickup();$('addr').required=!pickup()}
+function mode(){$('send').textContent=pickup()?'পণ্য বুক করুন':'অর্ডার পাঠান';$('addr').hidden=pickup();$('addr').required=!pickup()}
 const picked=()=>rows.map((p,i)=>({...p,n:num($('q'+i).value)})).filter(p=>p.n>0);
 const total=()=>Math.round(picked().reduce((a,p)=>a+p.price*p.n,0)*100)/100;
 async function load(){
@@ -56,9 +59,21 @@ async function load(){
   $('info').innerHTML=(d.lines||[]).map(esc).join('<br>');
   rows=d.products||[];delivery=!!d.delivery;$('self').hidden=!delivery;mode();
   if(!delivery)$('info').innerHTML+='<br><b>এখন ডেলিভারি বন্ধ। অর্ডার বুক করে দোকান থেকে নিয়ে যান।</b>';
-  $('list').innerHTML=rows.map((p,i)=>`<div class="r">${String(p.photo||'').startsWith('data:image/')?`<img src="${esc(p.photo)}" alt="">`:''}<span>${esc(p.name)}<br><small>${p.sym?esc(cur):''}${bn(p.price)}${p.unit?' / '+esc(p.unit):''}${p.mrp>p.price?' · MRP '+bn(p.mrp):''}</small></span><input id="q${i}" inputmode="decimal" placeholder="কতটা" aria-label="${esc(p.name)} পরিমাণ" oninput="sum()"></div>`).join('');
-  $('form').hidden=!rows.length;sum();
+  $('list').innerHTML=rows.map((p,i)=>`<div class="r">${String(p.photo||'').startsWith('data:image/')?`<img src="${esc(p.photo)}" alt="">`:''}<span>${esc(p.name)}<br><small>${p.sym?esc(cur):''}${bn(p.price)}${p.unit?' / '+esc(p.unit):''}${p.mrp>p.price?' · MRP '+bn(p.mrp):''}</small></span><div class="in"><input id="q${i}" inputmode="decimal" placeholder="কতটা${p.unit?' '+esc(p.unit):''}" aria-label="${esc(p.name)} পরিমাণ" oninput="byQty(${i})">${p.sym?`<input id="m${i}" inputmode="decimal" placeholder="কত ${esc(cur.trim())}" aria-label="${esc(p.name)} কত টাকার" oninput="byMoney(${i})">`:''}</div></div>`).join('');
+  $('form').hidden=$('find').hidden=!rows.length;sum();
+  if(!rows.length)$('msg').textContent='এখনো কোনো পণ্য যোগ করা হয়নি।';
  }catch(e){$('info').textContent='দোকানের তথ্য আনা যায়নি। ইন্টারনেট দেখে আবার খুলুন।'}
+}
+function byMoney(i){const a=num($('m'+i).value),p=rows[i];$('q'+i).value=a>0&&p.price>0?+(a/p.price).toFixed(6):'';sum()}
+function byQty(i){const m=$('m'+i),n=num($('q'+i).value);if(m)m.value=n>0?Math.round(n*rows[i].price*100)/100:'';sum()}
+function filter(){const q=$('sq').value.trim().normalize().toLowerCase();rows.forEach((p,i)=>$('q'+i).closest('.r').hidden=!String(p.name).normalize().toLowerCase().startsWith(q))}
+function voice(){
+ const R=window.SpeechRecognition||window.webkitSpeechRecognition;
+ if(!R)return $('msg').textContent='এই ব্রাউজারে ভয়েস সার্চ চলে না।';
+ const r=new R();r.lang='bn-BD';
+ r.onresult=e=>{$('sq').value=e.results[0][0].transcript.replace(/[।.]+$/,'').trim();filter();$('msg').textContent=''};
+ r.onerror=()=>$('msg').textContent='শোনা যায়নি। মাইক্রোফোনের অনুমতি দিয়ে আবার চেষ্টা করুন।';
+ r.start();$('msg').textContent='বলুন, শুনছি…';
 }
 function sum(){$('sum').textContent='মোট: '+cur+bn(total())}
 $('form').onsubmit=async e=>{
@@ -69,8 +84,9 @@ $('form').onsubmit=async e=>{
  try{
   const r=await fetch(DB+'/shop/orders.json',{method:'POST',body:JSON.stringify({name:$('name').value.trim(),phone:$('phone').value.trim(),items:items.slice(0,2000),amt:total(),lines:list.map(p=>({id:p.id,k:p.k,n:p.n})),t:Date.now()})});
   if(!r.ok)throw 0;
-  $('form').reset();$('form').hidden=true;$('list').innerHTML='';
-  $('msg').textContent='আপনার অর্ডার পাঠানো হয়েছে। দোকান থেকে যোগাযোগ করা হবে।';
+  const booked=pickup();
+  $('form').reset();$('form').hidden=$('find').hidden=true;$('list').innerHTML='';
+  $('msg').textContent=booked?'আপনার পণ্য বুক হয়েছে। দোকান প্যাক করে রাখবে, সময়মতো এসে নিয়ে যান।':'আপনার অর্ডার পাঠানো হয়েছে। দোকান থেকে যোগাযোগ করা হবে।';
  }catch(x){$('msg').textContent='অর্ডার পাঠানো যায়নি। আবার চেষ্টা করুন।';$('send').disabled=false}
 };
 load();

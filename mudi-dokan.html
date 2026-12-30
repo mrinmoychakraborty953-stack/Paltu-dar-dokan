@@ -82,6 +82,7 @@ nav.d-row::-webkit-scrollbar{display:none}
 nav.d-row.s-top button:not(.m),nav.d-row.s-bottom button:not(.m){flex:1 0 auto;min-width:76px;white-space:nowrap;padding-left:12px;padding-right:12px}
 #print{display:none}
 @media print{@page{margin:0}body{padding:0!important;background:#fff!important}body>*:not(#print){display:none!important}#print{display:block!important}#print img{width:48mm;display:block;margin:0 auto}}
+.row{flex-wrap:wrap}.row>span{min-width:55%}
 </style>
 </head>
 <body>
@@ -250,7 +251,7 @@ V.order=()=>{
  const o=(D.orders||[]).slice().reverse().sort((a,b)=>!!a.done-!!b.done);
  return `<h2>নতুন অর্ডার</h2><input id="on" placeholder="ক্রেতার নাম"><input id="op" type="tel" placeholder="মোবাইল নম্বর (না দিলেও চলে)"><textarea id="oi" rows="3" placeholder="কী কী লাগবে (যেমন: চাল ৫ কেজি, ডাল ১ কেজি)"></textarea><input id="oa" inputmode="decimal" placeholder="আনুমানিক টাকা (না দিলেও চলে)">
  <button class="p" style="width:100%" onclick="addOrder()">অর্ডার সেভ করুন</button>
- <h2>অর্ডারের তালিকা</h2>${o.map(x=>`<div class="row"><span>${esc(x.name)} ${esc(x.phone)}<small style="white-space:pre-line">${esc(x.items)}</small><small>${new Date(x.t).toLocaleDateString('bn-BD')}${x.amt?' · '+tk(x.amt):''} · ${x.done?'ডেলিভারি হয়েছে':'বাকি আছে'}</small></span>${x.lines&&x.lines.length&&!x.done?`<button class="p" onclick="billOrder(${x.t})">বিল করুন</button>`:''}<button onclick="doneOrder(${x.t})">${x.done?'ফেরান':'দেওয়া হয়েছে'}</button><button onclick="dropOrder(${x.t})" aria-label="মুছুন">✕</button></div>`).join('')||'<small>এখনো কোনো অর্ডার নেই।</small>'}`;
+ <h2>অর্ডারের তালিকা</h2>${o.map(x=>`<div class="row"><span>${esc(x.name)} ${esc(x.phone)}${isBooking(x)?`<small><b style="color:#a3172b">📦 বুকিং পণ্য${x.packed?' · প্যাক হয়েছে':' · প্যাক করতে হবে'}</b></small>`:''}<small style="white-space:pre-line">${esc(x.items)}</small><small>${new Date(x.t).toLocaleDateString('bn-BD')}${x.amt?' · '+tk(x.amt):''} · ${x.done?(isBooking(x)?'নিয়ে গেছেন':'ডেলিভারি হয়েছে'):'বাকি আছে'}</small></span>${x.lines&&x.lines.length&&!x.done?`<button class="p" onclick="billOrder(${x.t})">বিল করুন</button>`:''}${isBooking(x)&&!x.done?`<button onclick="packOrder(${x.t})">${x.packed?'প্যাক ফেরান':'প্যাক হয়েছে'}</button>`:''}<button onclick="doneOrder(${x.t})">${x.done?'ফেরান':isBooking(x)?'নিয়ে গেছেন':'দেওয়া হয়েছে'}</button><button onclick="dropOrder(${x.t})" aria-label="মুছুন">✕</button></div>`).join('')||'<small>এখনো কোনো অর্ডার নেই।</small>'}`;
 };
 function addOrder(){
  const name=$('on').value.trim(),items=$('oi').value.trim();
@@ -258,6 +259,8 @@ function addOrder(){
  (D.orders=D.orders||[]).push({t:Date.now(),name,phone:$('op').value.trim(),items,amt:num($('oa').value)});
  save();show();say('অর্ডার সেভ হয়েছে।');
 }
+const isBooking=x=>String(x.items).includes('দোকান থেকে নেবেন');
+function packOrder(t){const x=D.orders.find(o=>o.t==t);x.packed=!x.packed;save();show();say(x.packed?'প্যাক হয়েছে বলে দাগ দেওয়া হলো।':'প্যাকের দাগ তুলে দেওয়া হলো।')}
 function doneOrder(t){const x=D.orders.find(o=>o.t==t);x.done=!x.done;save();show();say('অর্ডার আপডেট হয়েছে।')}
 function dropOrder(t){if(!twice('o'+t))return;D.orders=D.orders.filter(o=>o.t!=t);save();show();say('অর্ডার মুছে ফেলা হয়েছে।')}
 let sub=false;
