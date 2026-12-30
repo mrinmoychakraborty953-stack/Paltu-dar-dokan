@@ -26,6 +26,8 @@ button{background:#a3172b;color:#fff;border:0}
 #find{display:flex;gap:8px;margin:10px 0}#find[hidden]{display:none}#find input{flex:1;min-width:0}#find button{width:48px;flex:none;font-size:20px;padding:8px}
 .r .in{display:flex;flex-direction:column;gap:4px}.r .in input{width:92px;padding:8px}.r[hidden]{display:none}
 [hidden]{display:none!important}.ub{display:block;width:100%;box-sizing:border-box;margin:8px 0;padding:11px;border:0;text-align:center;font-weight:700}#fl{position:sticky;bottom:0;z-index:5;padding-bottom:env(safe-area-inset-bottom,0px)}
+.r span span{flex:none}#list.g{display:grid;gap:6px}.g .r{flex-direction:column;align-items:stretch;margin:0;min-width:0;overflow-wrap:anywhere}.g .r img{width:100%;height:auto;aspect-ratio:1;object-fit:contain}.g .r input,.g .r .in input{width:100%;min-width:0}
+.r .in{display:none}#pbox .in{display:flex;width:100%}#pbox .in input{width:100%}#pm{position:fixed;inset:0;z-index:8;background:#000b;overflow:auto;padding:16px}#pm>div{background:#fff;color:#1d2430;border-radius:14px;padding:12px;max-width:480px;margin:auto}#pimg{width:100%;max-height:55vh;object-fit:contain}.np{width:56px;height:56px;flex:none;font-size:24px}.g .np{width:100%;height:90px}.r img{cursor:pointer}.tk{color:#1b7f3b}
 </style>
 </head>
 <body>
@@ -44,6 +46,7 @@ button{background:#a3172b;color:#fff;border:0}
 </form>
 <p id="msg" role="status"></p>
 <div id="fl"></div>
+<div id="pm" hidden><div><button type="button" onclick="shut()">✕ বন্ধ করুন</button><img id="pimg" alt=""><div id="ptext"></div><div id="pbox" class="r"></div><button type="button" onclick="shut()">ঠিক আছে</button></div></div>
 <script>
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
@@ -52,7 +55,7 @@ const num=s=>parseFloat(String(s).replace(/[০-৯]/g,d=>'০১২৩৪৫৬
 const DB=(new URLSearchParams(location.search).get('db')||'').replace(/\/+$/,'');
 let rows=[],cur='৳',delivery=false;
 const pickup=()=>!delivery||$('pickup').checked;
-function mode(){$('send').textContent=B.send.t||(pickup()?'পণ্য প্যাকিং এর অনুরোধ পাঠান':'অর্ডার পাঠান');$('addr').hidden=pickup();$('addr').required=!pickup()}
+function mode(){$('send').textContent=B.send.t||(pickup()?'এই পণ্যগুলো একসাথে প্যাকিং এর অনুরোধ পাঠান':'এই পণ্যগুলো একসাথে অর্ডার পাঠান');$('addr').hidden=pickup();$('addr').required=!pickup()}
 const picked=()=>rows.map((p,i)=>({...p,n:num($('q'+i).value)})).filter(p=>p.n>0);
 const total=()=>Math.round(picked().reduce((a,p)=>a+p.price*p.n,0)*100)/100;
 function paint(l){
@@ -61,8 +64,14 @@ function paint(l){
  set(l.hbg,'#hd,button','background');set(l.htc,'#hd,button','color');
 }
 const BDEF={call:{on:true,t:'',bg:'#1b7f3b',c:'#ffffff',r:24,pos:'hd'},gather:{on:true,t:'প্রয়োজনীয় পণ্যগুলো একসাথে জড়ো করুন',bg:'#d97706',c:'#ffffff',r:10,pos:'top'},send:{on:true,t:'',bg:'#a3172b',c:'#ffffff',r:10,pos:'form'}};
-let B=BDEF,only=false;
+const LF={name:'নাম',company:'কোম্পানি',price:'দাম',unit:'একক'},LDEF={cols:1,name:{line:1,al:'l'},company:{line:2,al:'l'},price:{line:3,al:'l'},unit:{line:3,al:'l'}};
+const lcfg=x=>{const l=(x||{}).list||{},o={cols:+l.cols||1};for(const k in LF)o[k]={...LDEF[k],...(l[k]||{})};return o};
+function cardText(v,L){return [1,2,3,4].map(n=>{const h=Object.keys(LF).filter(k=>+L[k].line==n&&v[k]).map(k=>`<span style="${{l:'',c:'margin:0 auto',r:'margin-left:auto'}[L[k].al]||''}">${v[k]}</span>`).join('');return h?`<div style="display:flex;flex-wrap:wrap;gap:0 6px">${h}</div>`:''}).join('')}
+let B=BDEF,L=lcfg(),only=false;
+function info(p){const t=p.company?' ('+p.company+')':'',n=t&&p.name.endsWith(t)?p.name.slice(0,-t.length):p.name;
+ return cardText({name:'<b>'+esc(n)+'</b>',company:esc(p.company||''),price:(p.sym?esc(cur):'')+bn(p.price)+(p.mrp>p.price?' <small>MRP '+bn(p.mrp)+'</small>':''),unit:p.unit?'/ '+esc(p.unit):''},L)}
 function dress(x){
+ L=lcfg(x);$('list').className=L.cols>1?'g':'';$('list').style.gridTemplateColumns=`repeat(${L.cols},minmax(0,1fr))`;
  B={};for(const k in BDEF)B[k]={...BDEF[k],...((x||{})[k]||{})};
  let g=$('gather');if(!g){g=document.createElement('button');g.type='button';g.id='gather';g.onclick=gather}
  const el={call:$('call'),gather:g,send:$('send')};
@@ -75,13 +84,12 @@ function dress(x){
  if(B.call.t&&$('call').href)$('call').textContent=B.call.t;
  $('call').hidden=!B.call.on||!$('call').getAttribute('href');
  g.hidden=!B.gather.on||!rows.length;$('send').hidden=!B.send.on||!rows.length;
- mode();
+ mode();update();
 }
 function gather(){
- if(!only&&!picked().length)return $('msg').textContent='আগে পণ্যের পরিমাণ লিখুন।';
  only=!only;$('sq').value='';
  rows.forEach((p,i)=>$('q'+i).closest('.r').hidden=only&&!(num($('q'+i).value)>0));
- $('gather').textContent=only?'সব পণ্য দেখুন':B.gather.t||BDEF.gather.t;
+ update();
  $('msg').textContent='';if(only)$('list').scrollIntoView({behavior:'smooth'});
 }
 function contact(d){
@@ -101,7 +109,7 @@ async function load(){
   $('info').innerHTML=(d.lines||[]).map(esc).join('<br>');
   paint(d.look||{});rows=d.products||[];delivery=!!d.delivery;$('self').hidden=!delivery;mode();
   if(!delivery)$('info').innerHTML+='<br><b>এখন ডেলিভারি বন্ধ। অর্ডার বুক করে দোকান থেকে নিয়ে যান।</b>';
-  $('list').innerHTML=rows.map((p,i)=>`<div class="r">${String(p.photo||'').startsWith('data:image/')?`<img src="${esc(p.photo)}" alt="">`:''}<span>${esc(p.name)}<br><small>${p.sym?esc(cur):''}${bn(p.price)}${p.unit?' / '+esc(p.unit):''}${p.mrp>p.price?' · MRP '+bn(p.mrp):''}</small></span><div class="in"><input id="q${i}" inputmode="decimal" placeholder="কতটা${p.unit?' '+esc(p.unit):''}" aria-label="${esc(p.name)} পরিমাণ" oninput="byQty(${i})">${p.sym?`<input id="m${i}" inputmode="decimal" placeholder="কত ${esc(cur.trim())}" aria-label="${esc(p.name)} কত টাকার" oninput="byMoney(${i})">`:''}</div></div>`).join('');
+  $('list').innerHTML=rows.map((p,i)=>`<div class="r">${String(p.photo||'').startsWith('data:image/')?`<img src="${esc(p.photo)}" alt="${esc(p.name)}" onclick="view(${i})">`:`<button type="button" class="np" onclick="view(${i})" aria-label="${esc(p.name)} দেখুন">🛒</button>`}<span>${info(p)}<b id="t${i}" class="tk"></b></span><div class="in"><input id="q${i}" inputmode="decimal" placeholder="কতটা${p.unit?' '+esc(p.unit):''}" aria-label="${esc(p.name)} পরিমাণ" oninput="byQty(${i})">${p.sym?`<input id="m${i}" inputmode="decimal" placeholder="কত ${esc(cur.trim())}" aria-label="${esc(p.name)} কত টাকার" oninput="byMoney(${i})">`:''}</div></div>`).join('');
   $('form').hidden=$('find').hidden=!rows.length;dress(d.btn);sum();
   if(!rows.length)$('msg').textContent='এখনো কোনো পণ্য যোগ করা হয়নি।';
  }catch(e){$('info').textContent='দোকানের তথ্য আনা যায়নি। ইন্টারনেট দেখে আবার খুলুন।'}
@@ -124,13 +132,30 @@ function listen(found,done,fail){
  r.onerror=fail;r.onnomatch=fail;r.start();
 }
 const namesOf=p=>[p.name,...String(p.aka||'').split(/[,،]/)].map(x=>String(x).trim());
-function filter(){only=false;if($('gather'))$('gather').textContent=B.gather.t||BDEF.gather.t;const q=$('sq').value.trim().normalize().toLowerCase();rows.forEach((p,i)=>$('q'+i).closest('.r').hidden=!(namesOf(p).some(x=>x.normalize().toLowerCase().startsWith(q))||($('sq').value===vq&&near(namesOf(p),vq))))}
+function filter(){only=false;const q=$('sq').value.trim().normalize().toLowerCase();rows.forEach((p,i)=>$('q'+i).closest('.r').hidden=!(namesOf(p).some(x=>x.normalize().toLowerCase().startsWith(q))||($('sq').value===vq&&near(namesOf(p),vq))));update()}
 function voice(){
  if(!(window.SpeechRecognition||window.webkitSpeechRecognition))return $('msg').textContent='এই ব্রাউজারে ভয়েস সার্চ চলে না।';
  listen(t=>rows.some(p=>near(namesOf(p),t)),t=>{$('sq').value=vq=t;filter();$('msg').textContent=rows.some(p=>near(namesOf(p),t))?'শুনেছি: '+t:'"'+t+'" পাওয়া যায়নি।'},e=>$('msg').textContent=e&&e.error=='not-allowed'?'মাইক্রোফোনের অনুমতি দিন।':'শোনা যায়নি, আবার চেষ্টা করুন।');
  $('msg').textContent='বলুন, শুনছি…';
 }
-function sum(){$('sum').textContent='মোট: '+cur+bn(total())}
+function sum(){$('sum').textContent='মোট: '+cur+bn(total());update()}
+function update(){
+ if(!$('gather'))return;
+ const n=picked().length;
+ rows.forEach((p,i)=>{const q=num($('q'+i).value);$('t'+i).textContent=q>0?'✓ '+bn(q)+' '+(p.unit||''):''});
+ if(only&&!n){only=false;rows.forEach((p,i)=>$('q'+i).closest('.r').hidden=false)}
+ $('gather').hidden=!B.gather.on||!n;$('gather').textContent=only?'সব পণ্য দেখুন':(B.gather.t||BDEF.gather.t)+' ('+bn(n)+')';
+ const show=n>0&&(only||!B.gather.on);
+ $('form').hidden=!show;$('send').hidden=!show||!B.send.on;
+}
+let back=null;
+function view(i){
+ const p=rows[i],box=$('q'+i).parentNode,home=box.parentNode,im=home.querySelector('img');
+ $('pimg').hidden=!im;if(im)$('pimg').src=im.src;
+ $('ptext').innerHTML=info(p)+(p.desc?'<p style="white-space:pre-wrap">'+esc(p.desc)+'</p>':'');
+ $('pbox').append(box);back=()=>{home.append(box);back=null};$('pm').hidden=false;
+}
+function shut(){if(back)back();$('pm').hidden=true;sum()}
 $('form').onsubmit=async e=>{
  e.preventDefault();
  const list=picked();if(!list.length)return $('msg').textContent='অন্তত একটি পণ্যের পরিমাণ লিখুন।';
