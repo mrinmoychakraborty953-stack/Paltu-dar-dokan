@@ -182,7 +182,7 @@ function update(){
 }
 let back=null,tick=0;
 const picsOf=p=>{const a=((rows.find(x=>x.id==p.id&&x.pics)||{}).pics||[]).filter(s=>String(s).startsWith('data:image/'));return a.length?a:[p.photo]};
-setInterval(()=>{tick++;document.querySelectorAll('img[data-i]').forEach(im=>{const a=picsOf(rows[im.dataset.i]||{});if(a.length<2)return;im.src=a[tick%a.length];if(im.animate)im.animate([{transform:'perspective(500px) rotateY(-90deg)'},{transform:'perspective(500px) rotateY(-12deg)'}],600)})},2800);
+setInterval(()=>{tick++;document.querySelectorAll('img[data-i]').forEach(im=>{const a=picsOf(rows[im.dataset.i]||{});if(a.length<2)return;im.src=a[tick%a.length];if(im.animate)im.animate([{transform:'perspective(500px) translateX(70%) rotateY(-12deg)',opacity:0},{transform:'perspective(500px) translateX(0) rotateY(-12deg)',opacity:1}],600)})},2800);
 function view(i){
  const p=rows[i],box=$('q'+i).parentNode,home=box.parentNode,im=home.querySelector('img');
  $('pimg').hidden=!im;$('pw').textContent='';if(im){$('pimg').src=im.src;$('pimg').dataset.i=i}else delete $('pimg').dataset.i;
