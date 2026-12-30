@@ -12,9 +12,18 @@ h1{background:#a3172b;color:#fff;padding:14px;border-radius:10px;font-size:22px;
 input,textarea,button{font:inherit;padding:10px;border:1px solid #bbb;border-radius:8px;box-sizing:border-box}
 .r input{width:72px}form input,textarea,form button{width:100%;margin-top:8px}
 button{background:#a3172b;color:#fff;border:0}
+#splash{position:fixed;inset:0;z-index:9;background:#a3172b;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;animation:away .5s 2.6s forwards}
+#logo{width:140px;height:140px;border-radius:50%;background:#fff;display:flex;align-items:center;justify-content:center;font-size:72px;overflow:hidden;animation:pop .9s cubic-bezier(.2,1.6,.4,1) both,beat 1s 1s 2}
+#logo img{width:100%;height:100%;object-fit:cover}
+#sname{font-size:26px;animation:up .6s .7s both}
+@keyframes pop{from{transform:scale(0) rotate(-180deg)}}
+@keyframes beat{50%{transform:scale(1.1)}}
+@keyframes up{from{opacity:0;transform:translateY(20px)}}
+@keyframes away{to{opacity:0;visibility:hidden}}
 </style>
 </head>
 <body>
+<div id="splash" aria-hidden="true"><div id="logo"><img src="logo.gif" alt="" onerror="if(this.dataset.png)this.parentNode.textContent='🛒';else{this.dataset.png=1;this.src='logo.png'}"></div><b id="sname">অনলাইন দোকান</b></div>
 <h1 id="shop">অনলাইন দোকান</h1>
 <p id="info">লোড হচ্ছে…</p>
 <div id="list"></div>
@@ -44,7 +53,7 @@ async function load(){
   const r=await fetch(DB+'/shop/info.json');if(!r.ok)throw 0;
   const d=await r.json();
   if(!d||!d.open)return $('info').textContent='এখন অনলাইন অর্ডার বন্ধ আছে।';
-  $('shop').textContent=d.shop||'অনলাইন দোকান';cur=d.cur||'৳';
+  $('shop').textContent=$('sname').textContent=d.shop||'অনলাইন দোকান';cur=d.cur||'৳';
   $('info').innerHTML=(d.lines||[]).map(esc).join('<br>');
   rows=d.products||[];delivery=!!d.delivery;$('self').hidden=!delivery;mode();
   if(!delivery)$('info').innerHTML+='<br><b>এখন ডেলিভারি বন্ধ। অর্ডার বুক করে দোকান থেকে নিয়ে যান।</b>';
