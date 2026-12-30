@@ -131,7 +131,7 @@ sell(){
  ${cartOff()?`<div class="row"><span>MRP থেকে ছাড়</span><b>${tk(cartOff())}</b></div>`:''}
  <div class="row"><span>মোট</span><b>${tk(total())}</b></div>
  <input id="who" type="hidden" value="${esc(billWho||'')}">
- <input id="paid" inputmode="decimal" placeholder="জমা টাকা (খালি রাখলে পুরো নগদ)">
+ ${payBox('sell')}
  <button class="p" style="width:100%" onclick="sell()">বিক্রি সেভ করুন</button>`},
 stock(){
  const e=item(edit)||draft||{};
@@ -537,7 +537,7 @@ V.buy=()=>{
  if(supWho===null)return back+`<h2>সরবরাহকারীর নাম</h2><input id="wq" placeholder="নামের প্রথম অক্ষর লিখুন" autocomplete="off" oninput="supSuggest()"><div id="wl"></div><button style="width:100%;margin-top:10px" onclick="pickSup('')">নাম ছাড়া কেনা</button>`;
  const rows=Object.entries(bcart).filter(([id])=>item(id)).map(([id,r])=>{const i=item(id),box=(key,l)=>`<label>${l}<input inputmode="decimal" style="width:100%" value="${esc(r[key])}" oninput="setBuy(${id},'${key}',this.value)"></label>`;
   return `<div class="row" style="display:block">${pic((i.photos||[]).find(Boolean),52)} <b style="vertical-align:middle">${esc(i.name)}</b> <button onclick="dropBuy(${id})" aria-label="বাদ দিন">✕</button>${(i.alt||[]).length?`<label>একক<select style="width:100%" onchange="setBuy(${id},'k',this.value)">${[{n:i.unit||'একক'},...i.alt].map((u,k)=>`<option value="${k}" ${k==r.k?'selected':''}>${esc(u.n)}</option>`).join('')}</select></label>`:''}${box('n','পরিমাণ')}${box('price','এই এককের কেনা দাম')}${box('mrp','নতুন MRP (প্রথম এককের, না বদলালে খালি)')}</div>`}).join('');
- return back+`<div class="row"><span>সরবরাহকারী: <b>${esc(supWho||'নাম ছাড়া')}</b></span><button onclick="pickSup(null)">বদলান</button></div><div class="sbar"><div style="display:flex;gap:8px;align-items:center"><input id="sq" placeholder="পণ্য খুঁজুন" value="${esc(q)}" oninput="q=this.value;list()"><button id="mic" onclick="voice()" aria-label="ভয়েস সার্চ" style="font-size:20px">🎤</button></div><div class="grid hs" id="list"></div></div><h2>কেনার বিল</h2>${rows||'<small>উপরের পণ্য চাপলে বিলে যোগ হবে।</small>'}<div class="row"><span>মোট</span><b id="bt">${tk(buyTotal())}</b></div><input id="bpd" inputmode="decimal" placeholder="কত টাকা দিলেন (খালি রাখলে পুরো পরিশোধ)" value="${esc(bpaid)}" oninput="bpaid=this.value"><button class="p" style="width:100%" onclick="saveBuy()">কেনা সেভ করুন</button>`;
+ return back+`<div class="row"><span>সরবরাহকারী: <b>${esc(supWho||'নাম ছাড়া')}</b></span><button onclick="pickSup(null)">বদলান</button></div><div class="sbar"><div style="display:flex;gap:8px;align-items:center"><input id="sq" placeholder="পণ্য খুঁজুন" value="${esc(q)}" oninput="q=this.value;list()"><button id="mic" onclick="voice()" aria-label="ভয়েস সার্চ" style="font-size:20px">🎤</button></div><div class="grid hs" id="list"></div></div><h2>কেনার বিল</h2>${rows||'<small>উপরের পণ্য চাপলে বিলে যোগ হবে।</small>'}<div class="row"><span>মোট</span><b id="bt">${tk(buyTotal())}</b></div>${payBox('buy')}<button class="p" style="width:100%" onclick="saveBuy()">কেনা সেভ করুন</button>`;
 };
 function side(){return ['top','left','right'].includes(D.pos)?D.pos:'bottom'}
 function fit(){
@@ -697,7 +697,7 @@ addEventListener('scroll',()=>{const b=document.querySelector('.sbar');if(!b)ret
 const qrCfg=()=>D.qr||{};
 function qrBox(){setTimeout(drawQR);return `<label class="row"><span>বিলে QR কোড দেখান</span><input type="checkbox" style="width:26px;height:26px" ${qrCfg().on?'checked':''} onchange="D.qr={...qrCfg(),on:this.checked};save();show()"></label>${qrCfg().on?'<div id="qrb" style="text-align:center"></div>':''}`}
 function drawQR(){
- const box=$('qrb');if(!box)return;const c=qrCfg(),v=$('paid')?$('paid').value.trim():'',amt=r2(v===''?total():num(v));
+ const box=$('qrb');if(!box)return;const c=qrCfg(),v=$('paid')?$('paid').value.trim():'',amt=r2(split.sell.on&&v!==''?num(split.sell.o):v===''?total():num(v));
  box.innerHTML='';if(!c.img){box.textContent='সেটিং → QR কোড সেটিং-এ আপনার QR-এর ছবি দিন।';return}
  if(!(amt>0))return;
  const d=document.createElement('div');d.style.cssText='display:inline-block;background:#fff;padding:12px';box.append(d);
@@ -739,6 +739,23 @@ go=k=>{
  if(tab=='sell'&&$('qrb'))drawQR();
  scrollTo(0,s.y);
 };
+/* জমা: ক্যাশ ও অনলাইন */
+const blank=()=>({on:false,c:'',o:''}),split={sell:blank(),buy:blank()};
+const splitSum=s=>s.c.trim()===''&&s.o.trim()===''?'':String(r2(num(s.c)+num(s.o)));
+function payBox(k){
+ const s=split[k],id=k=='sell'?'paid':'bpd',box=(f,l)=>`<label>${l}<input id="pay_${k}_${f}" inputmode="decimal" style="width:100%" value="${esc(s[f])}" oninput="paySet('${k}','${f}',this.value)"></label>`;
+ return `<input type="hidden" id="${id}" value="${splitSum(s)}"><button style="width:100%;margin:8px 0" onclick="split.${k}.on=true;this.nextElementSibling.hidden=false">${k=='sell'?'জমা টাকা':'জমা দিন'}</button><div ${s.on?'':'hidden'}>${box('c','ক্যাশ কত')}${box('o','অনলাইন কত')}<small>${k=='sell'?'দুটোই খালি রাখলে পুরো টাকা নগদ ধরা হবে।':'দুটোই খালি রাখলে পুরো পরিশোধ ধরা হবে।'}</small></div>`;
+}
+function paySet(k,f,v){split[k][f]=v;const t=splitSum(split[k]);$(k=='sell'?'paid':'bpd').value=t;if(k=='buy')bpaid=t;else drawQR()}
+function withSplit(k,key,run){
+ const s=split[k],old=new Set(D[key]||[]);split[k]=blank();run();
+ const x=(D[key]||[]).find(r=>!old.has(r));
+ if(!x){split[k]=s;return}
+ if(splitSum(s)!==''){x.cash=num(s.c);x.online=num(s.o);save()}
+}
+const plainSell=sell,plainBuy=saveBuy;
+sell=()=>withSplit('sell','sales',plainSell);
+saveBuy=()=>withSplit('buy','buys',plainBuy);
 </script>
 </body>
 </html>
