@@ -303,7 +303,8 @@ const namesOf=p=>[p.name,...String(p.aka||'').split(/[,،]/),...(p.cats||[])].ma
 let oc='';
 function catBar(){const box=$('cats'),all=[...new Set(rows.flatMap(p=>p.cats||[]))];box.innerHTML=all.map(c=>`<button type="button" class="cat${c==oc?' on':''}" aria-pressed="${c==oc}" data-c="${esc(c)}" onclick="pickCat(this.dataset.c)">${esc(c)}</button>`).join('')}
 function pickCat(c){oc=oc==c?'':c;$('sq').value='';$('msg').textContent='';filter(true);catBar()}
-function filter(byCat){only=false;if(!byCat&&oc){oc='';catBar()}const q=$('sq').value.trim().replace(/[০-৯]/g,d=>'০১২৩৪৫৬৭৮৯'.indexOf(d)).normalize().toLowerCase();rows.forEach((p,i)=>$('q'+i).closest('.r').hidden=!((!oc||(p.cats||[]).includes(oc))&&(namesOf(p).some(x=>x.replace(/[০-৯]/g,d=>'০১২৩৪৫৬৭৮৯'.indexOf(d)).normalize().toLowerCase().startsWith(q))||($('sq').value===vq&&near(namesOf(p),vq)))));update()}
+const words=(names,v)=>{const w=gapNum(norm(names.join(' '))).split(' ');return gapNum(norm(v)).split(' ').every(t=>w.some(x=>x.startsWith(t)))};
+function filter(byCat){only=false;if(!byCat&&oc){oc='';catBar()}const q=$('sq').value.trim().replace(/[০-৯]/g,d=>'০১২৩৪৫৬৭৮৯'.indexOf(d)).normalize().toLowerCase();rows.forEach((p,i)=>$('q'+i).closest('.r').hidden=!((!oc||(p.cats||[]).includes(oc))&&(namesOf(p).some(x=>x.replace(/[০-৯]/g,d=>'০১২৩৪৫৬৭৮৯'.indexOf(d)).normalize().toLowerCase().startsWith(q))||words(namesOf(p),q)||($('sq').value===vq&&near(namesOf(p),vq)))));update()}
 function voice(){
  if(!(window.SpeechRecognition||window.webkitSpeechRecognition))return $('msg').textContent='এই ব্রাউজারে ভয়েস সার্চ চলে না।';
  listen(t=>rows.some(p=>near(namesOf(p),t)),t=>{$('sq').value=vq=t;filter();$('msg').textContent=rows.some(p=>near(namesOf(p),t))?'শুনেছি: '+t:'"'+t+'" পাওয়া যায়নি।'},e=>$('msg').textContent=micMsg(e));
