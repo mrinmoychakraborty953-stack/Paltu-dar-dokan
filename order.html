@@ -371,5 +371,24 @@ addEventListener('pagehide',saveDraft);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)saveDraft()});
 load().then(restore).then(checkReplies);drawReqs();
 </script>
+<style>
+/* 3D রূপ */
+body{background-image:linear-gradient(160deg,#fff6,#0000 40%,#0001)}
+button,#call,.ub{box-shadow:0 5px 0 rgba(0,0,0,.35),0 8px 12px rgba(0,0,0,.25)!important;background-image:linear-gradient(#fff4,#fff0 50%,#0002)!important;transform:translateY(0);transition:transform .08s,box-shadow .08s;margin-bottom:6px}
+button:active,#call:active,.ub:active,#tabs button.on{transform:translateY(4px);box-shadow:0 1px 0 rgba(0,0,0,.35),0 2px 4px rgba(0,0,0,.25)!important}
+#hd{box-shadow:0 8px 0 rgba(0,0,0,.3),0 16px 24px rgba(0,0,0,.25);margin-bottom:14px}
+h1,#sname{text-shadow:0 1px 0 #0006,0 2px 0 #0005,0 3px 0 #0004,0 6px 8px #0006}
+.r,.req,.line{border:1px solid #0001!important;box-shadow:0 5px 0 rgba(0,0,0,.16),0 10px 18px rgba(0,0,0,.14);margin-bottom:12px!important;animation:rise .35s ease-out}
+.r .r,#pbox.r{animation:none}
+#list.g{gap:12px 9px;perspective:900px}#list.g .r{margin:0 0 6px!important}
+.line:active{transform:translateY(4px)}
+input,textarea,select{box-shadow:inset 0 3px 6px rgba(0,0,0,.22),0 1px 0 #fff}
+#pm>div,#fm>div,#warn>div,#ok>div{box-shadow:0 10px 0 rgba(0,0,0,.3),0 24px 40px rgba(0,0,0,.5);animation:flip .35s ease-out}
+#logo{perspective:700px}#logo img{filter:drop-shadow(0 14px 10px #0009);animation:spin 1.6s ease-out}
+@keyframes rise{from{opacity:0;transform:perspective(700px) rotateX(-25deg) translateY(14px)}}
+@keyframes flip{from{opacity:0;transform:perspective(900px) rotateX(35deg) scale(.9)}}
+@keyframes spin{from{transform:rotateY(-180deg) scale(.5)}}
+@media (prefers-reduced-motion:reduce){*{animation-duration:.01s!important;transition:none!important}#splash{animation-duration:.5s!important}}
+</style>
 </body>
 </html>
