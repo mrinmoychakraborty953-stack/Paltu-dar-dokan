@@ -34,6 +34,7 @@ button{background:#a3172b;color:#fff;border:0}
 .qa{padding:8px 12px;font:inherit;border:2px solid #1b7f3b!important;border-radius:8px;background:#1b7f3b!important;color:#fff!important}
 .qa.sel{background:#fff!important;color:#1b7f3b!important;font-weight:700}
 .line{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;text-align:left;background:#fff!important;color:#1d2433!important;border:1px solid #ddd;border-radius:8px;padding:10px;margin:0 0 6px;font:inherit}
+.line img,.line i{width:52px;height:52px;border-radius:8px;object-fit:cover;flex:none;font-style:normal;font-size:28px;line-height:52px;text-align:center}
 .line small{display:block;color:#1b7f3b;font-weight:700}.line b{white-space:nowrap}
 body.rq #cart{display:none}
 .backtip::after{content:'ব্যাকে ফিরুন';position:absolute;right:calc(100% + 10px);top:50%;transform:translateY(-50%);white-space:nowrap;background:#1d2433;color:#fff;font-size:15px;padding:8px 12px;border-radius:10px;animation:tip .5s ease-out}
@@ -41,6 +42,10 @@ body.rq #cart{display:none}
 .hint{position:relative;overflow:visible}
 .hint::after{content:'👆';position:absolute;right:18px;bottom:-30px;font-size:40px;pointer-events:none;animation:tap .9s ease-in-out infinite}
 @keyframes tap{50%{transform:translateY(-14px) scale(.9)}}
+.hint{animation:pulse 1.2s ease-in-out infinite}
+@keyframes pulse{50%{scale:1.05}}
+.due{position:relative;display:inline-block;align-self:flex-start;margin:14px 0;padding:8px 12px;border-radius:10px;background:#1b7f3b;color:#fff;font-weight:700;animation:pulse 1.2s ease-in-out infinite}
+.due::after{content:'দোকানে প্যাকিং মালটি আনতে যাওয়ার সময় এই টাকাটি নিয়ে যাবেন';position:absolute;left:calc(100% + 10px);top:50%;transform:translateY(-50%);width:190px;background:#fff3c4;color:#1d2433;border:2px solid #d97706;border-radius:10px;padding:6px 8px;font-size:13px;line-height:1.35;animation:tip .5s ease-out}
 </style>
 </head>
 <body>
@@ -74,7 +79,7 @@ const DB=(new URLSearchParams(location.search).get('db')||'').replace(/\/+$/,'')
 const isTk=c=>!c||['৳','টাকা'].includes(c.trim()),cash=(c,n)=>isTk(c)?n+' টাকা':c+n;
 let rows=[],cur='টাকা',delivery=false;
 const pickup=()=>!delivery||$('pickup').checked;
-function mode(){$('send').textContent=B.send.t||(pickup()?'এই পণ্যগুলো একসাথে প্যাকিং এর অনুরোধ পাঠান':'এই পণ্যগুলো একসাথে অর্ডার পাঠান');$('addr').hidden=pickup();$('addr').required=!pickup()}
+function mode(){$('send').textContent=B.send.t||(pickup()?'এই পণ্যগুলো একসাথে প্যাকিং এর অনুরোধ পাঠান':'এই পণ্যগুলো একসাথে অর্ডার পাঠান');$('addr').hidden=false;$('addr').required=true;$('sum').classList.toggle('due',only&&pickup())}
 const picked=()=>rows.map((p,i)=>({...p,n:num($('q'+i).value)})).filter(p=>p.n>0);
 const total=()=>Math.round(picked().reduce((a,p)=>a+p.price*p.n,0)*100)/100;
 function paint(l){
@@ -196,9 +201,10 @@ function sum(){$('sum').textContent='মোট: '+cash(cur,bn(total()));update()
 // জড়ো করা পণ্য: এক লাইনে একটি করে
 function cartView(g){
  let c=$('cart');if(!c){c=document.createElement('div');c.id='cart';$('list').before(c)}
- c.innerHTML=only?'<b style="display:block;margin-bottom:6px">আপনার তালিকা</b>'+rows.map((p,i)=>({p,i,n:num($('q'+i).value)})).filter(x=>x.n>0).map((x,k)=>`<button type="button" class="line" onclick="view(${x.i})"><span>${bn(k+1)}. ${esc(bnd(x.p.name))}<small>${bn(x.n)} ${esc(bnd(x.p.unit||''))}</small></span><b>${esc(cash(cur,bn(Math.round(x.p.price*x.n*100)/100)))}</b></button>`).join('')+'<small>পরিমাণ বদলাতে পণ্যের লাইনে চাপ দিন।</small>':'';
+ c.innerHTML=only?'<b style="display:block;margin-bottom:6px">আপনার তালিকা</b>'+rows.map((p,i)=>({p,i,n:num($('q'+i).value)})).filter(x=>x.n>0).map((x,k)=>`<button type="button" class="line" onclick="view(${x.i})">${String(x.p.photo||'').startsWith('data:image/')?`<img src="${esc(x.p.photo)}" alt="">`:'<i>🛒</i>'}<span style="flex:1;min-width:0">${bn(k+1)}. ${esc(bnd(x.p.name))}<small>${bn(x.n)} ${esc(bnd(x.p.unit||''))}</small></span><b>${esc(cash(cur,bn(Math.round(x.p.price*x.n*100)/100)))}</b></button>`).join('')+'<small>পরিমাণ বদলাতে পণ্যের লাইনে চাপ দিন।</small>':'';
  $('list').style.display=$('find').style.display=only?'none':'';
  g.classList.toggle('backtip',only);
+ $('sum').classList.toggle('due',only&&pickup());
  const send=$('send'),was=send.classList.contains('hint');send.classList.toggle('hint',only);
  if(only&&!was&&send.animate)send.animate([{transform:'scale(.6)'},{transform:'scale(1.08)'},{transform:'scale(1)'}],{duration:500});
 }
@@ -232,13 +238,15 @@ function shut(){if(back)back();$('pm').hidden=true;sum()}
 $('form').onsubmit=async e=>{
  e.preventDefault();
  const list=picked();if(!list.length)return $('msg').textContent='অন্তত একটি পণ্যের পরিমাণ লিখুন।';
- const items=list.map(p=>p.name+' × '+bn(p.n)+' '+(p.unit||'')).join('\n')+'\n'+(pickup()?'দোকান থেকে নেবেন':'ঠিকানা: '+$('addr').value.trim());
+ for(const[id,t,ok]of[['name','আপনার নাম লিখুন।',v=>v],['phone','১০ সংখ্যার সঠিক মোবাইল নম্বর লিখুন।',v=>phoneKey(v).length==10],['addr','আপনার ঠিকানা লিখুন।',v=>v]])
+  if(!ok($(id).value.trim())){$(id).focus();$(id).scrollIntoView({block:'center'});return alert(t)}
+ const items=list.map(p=>p.name+' × '+bn(p.n)+' '+(p.unit||'')).join('\n')+'\n'+(pickup()?'দোকান থেকে নেবেন\n':'')+'ঠিকানা: '+$('addr').value.trim();
  $('send').disabled=true;$('msg').textContent='পাঠানো হচ্ছে…';
  try{
   const r=await fetch(DB+'/shop/orders.json',{method:'POST',body:JSON.stringify({name:$('name').value.trim(),phone:end($('phone').value.trim()),items:items.slice(0,2000),amt:total(),lines:list.map(p=>({id:p.id,k:p.k,n:p.n})),t:Date.now()})});
   if(!r.ok)throw 0;
   const sent={t:Date.now(),items:list.map(p=>p.name+' × '+bn(p.n)+' '+(p.unit||'')).join('\n').slice(0,2000),amt:total(),cur},key=phoneKey($('phone').value);reqs().push({...sent,phone:key,done:false});found=null;keepReqs();drawReqs();const booked=pickup();
-  $('form').reset();only=false;if($('cart'))$('cart').innerHTML='';$('list').style.display='';$('send').classList.remove('hint');try{localStorage.removeItem(DKEY())}catch(x){}$('form').hidden=$('find').hidden=true;$('list').innerHTML='';$('gather').hidden=$('send').hidden=true;
+  $('form').reset();only=false;if($('cart'))$('cart').innerHTML='';$('list').style.display='';$('send').classList.remove('hint');$('sum').classList.remove('due');try{localStorage.removeItem(DKEY())}catch(x){}$('form').hidden=$('find').hidden=true;$('list').innerHTML='';$('gather').hidden=$('send').hidden=true;
   $('msg').textContent=booked?'আপনার পণ্য বুক হয়েছে। দোকান প্যাক করে রাখবে, সময়মতো এসে নিয়ে যান।':'আপনার অর্ডার পাঠানো হয়েছে। দোকান থেকে যোগাযোগ করা হবে।';
  }catch(x){$('msg').textContent='অর্ডার পাঠানো যায়নি। আবার চেষ্টা করুন।';$('send').disabled=false}
 };
