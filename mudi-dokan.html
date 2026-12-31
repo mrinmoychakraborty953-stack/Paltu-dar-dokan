@@ -620,14 +620,14 @@ function side(){return ['top','left','right'].includes(D.pos)?D.pos:'bottom'}
 function fit(){
  const s=side(),n=$('nav'),b=document.body.style;
  b.padding='0';
- if(n.classList.contains('hid')){b.paddingBottom='76px';return}
+ if(n.classList.contains('mini')){b.paddingBottom='76px';return}
  const size=(s=='left'||s=='right')?n.offsetWidth:n.offsetHeight;
  b['padding'+s[0].toUpperCase()+s.slice(1)]=size+'px';
 }
 const logo=()=>{const i=(D.menu||{}).img;return i&&i.startsWith('data:image/')?`<img src="${esc(i)}" alt="মেনু" style="width:28px;height:28px;object-fit:cover;border-radius:6px;vertical-align:middle">`:''};
 function menuBtn(){
  const m=D.menu||{},t=m.text??'মেনু';
- return `<button class="m" style="${esc((m.c?'color:'+m.c+';':'')+(m.bg?'background:'+m.bg:''))}" onclick="$('nav').classList.toggle('mini');paint(this)">${logo()||'☰'} ${esc(t)}</button>`;
+ return `<button class="m" style="${esc((m.c?'color:'+m.c+';':'')+(m.bg?'background:'+m.bg:''))}" onclick="D.navOpen=!$('nav').classList.toggle('mini');save();fit();paint(this)">${logo()||'☰'} ${esc(t)}</button>`;
 }
 function paint(b){const m=D.menu||{},open=!$('nav').classList.contains('mini');b.style.color=(open&&m.sel)||m.c||'';badge()}
 function menuSet(){
@@ -670,10 +670,10 @@ function show(){
  $('v').innerHTML=V[tab]();if((tab=='sell'||tab=='buy')&&$('list'))list();if(tab=='stock')markAuto();
  const keepX=$('nav').scrollLeft;
  $('nav').innerHTML=[...tabs().filter(t=>!t.off).map(t=>[t.k,esc(t.name)]),['set','সেটিং']].map(([k,l])=>`<button class="${k==tab?'on':''}" style="${look(k)}" onclick="go('${k}')">${(i=>i?i+'<br>':'')(tabImg(tabs().find(t=>t.k==k)))}${l}</button>`).join('')+menuBtn();
- setTimeout(badge);
+ setTimeout(()=>{const b=$('nav').querySelector&&$('nav').querySelector('.m');b?paint(b):badge()});
  const at=spot(tab),mini=!!D.mini&&at!='off';
  const s=side(),dir=D.dir=='row'||D.dir=='col'?D.dir:(s=='left'||s=='right'?'col':'row');
- $('nav').className='s-'+s+' d-'+dir+(mini?' hid mini':'')+(mini&&at?' p-'+at:'')+(D.shape=='round'?' sh-round':D.shape=='square'?' sh-square':'')+(D.clear?' clear':'');fit();
+ $('nav').className='s-'+s+' d-'+dir+(mini?' hid'+(D.navOpen?'':' mini'):'')+(mini&&at?' p-'+at:'')+(D.shape=='round'?' sh-round':D.shape=='square'?' sh-square':'')+(D.clear?' clear':'');fit();
  const nv=$('nav'),on=nv.querySelector('button.on');nv.scrollLeft=keepX;
  if(on){const a=on.offsetLeft,z=a+on.offsetWidth;if(a<nv.scrollLeft)nv.scrollLeft=a;else if(z>nv.scrollLeft+nv.clientWidth)nv.scrollLeft=z-nv.clientWidth}
 }
