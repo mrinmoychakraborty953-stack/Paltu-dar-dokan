@@ -475,7 +475,7 @@ const showRules=()=>run(async()=>{
 });
 async function publish(){
  const o=D.online;
- const products=D.items.filter(i=>i.stock>0).flatMap(i=>[{n:i.unit,f:1,price:i.price,mrp:i.mrp},...(i.alt||[])].map((u,k)=>({id:i.id,k,def:i.wu||0,f:u.f,name:i.name,company:i.company||'',aka:i.aka||'',desc:i.desc||'',byTk:!!i.byTk,amts:i.amts||[],minTk:i.minTk||0,...(k?{}:{pics:(i.photos||[]).filter(Boolean)}),unit:u.n||'',price:u.price,mrp:u.mrp||0,sym:i.curOn!==false,photo:(i.photos||[]).find(Boolean)||''})).filter(u=>u.f<=i.stock));
+ const products=D.items.filter(i=>i.stock>0).flatMap(i=>[{n:i.unit,f:1,price:i.price,mrp:i.mrp},...(i.alt||[])].map((u,k)=>({id:i.id,k,def:i.wu||0,...webShow(i),f:u.f,name:i.name,company:i.company||'',aka:i.aka||'',desc:i.desc||'',byTk:!!i.byTk,amts:i.amts||[],minTk:i.minTk||0,...(k?{}:{pics:(i.photos||[]).filter(Boolean)}),unit:u.n||'',price:u.price,mrp:u.mrp||0,sym:i.curOn!==false,photo:(i.photos||[]).find(Boolean)||''})).filter(u=>u.f<=i.stock));
  const skip=['wa',...(o.delivery?[]:['area','fee','time'])];
  const body=JSON.stringify({open:!!o.open,delivery:!!o.delivery,shop:(D.acc||{}).shop||'',look:D.web||{},btn:D.btn||{},phone:(D.acc||{}).phone||'',addr:(D.acc||{}).addr||'',cur:isTk(D.cur)?'টাকা':D.cur,lines:ONLINE.filter(([k])=>!skip.includes(k)&&o[k]).map(([k,l])=>l.split(' (')[0]+': '+o[k]),products});
  if(body==lastSent)return;
@@ -661,7 +661,7 @@ function keep(){
   alt.push({n,f:uf,price:p,mrp:num($('u'+k+'m').value)})}
  const company=$('co').value.trim(),name=[base,flavor,grade].filter(Boolean).join(' - ')+(company?' ('+company+')':'');
  if(D.items.some(i=>i.id!=edit&&i.name==name))return say('এই নামের পণ্য আগে থেকেই আছে। গ্রেড বা ফ্লেভার বদলান।');
- const o={id:edit||Date.now(),name,aka:$('aka').value.trim(),desc:$('desc').value.trim(),base,company,grade,flavor,gradeOn,flavorOn,curOn:$('con').checked,byTk:$('byt').checked,minTk:num($('mt').value),unit:$('u1').value.trim(),alt,photos:pics.slice(0,3),price,mrp:num($('mrp').value),cost:num($('b').value),amts:[...document.querySelectorAll('.amt:checked')].map(c=>+c.value).sort((a,b)=>a-b),wu:+$('wu').value==2?alt.length:Math.min(+$('wu').value,alt.length),ref:{u:+$('su').value,v:num($('sval').value),at:[price,...alt.map(u=>u.price)].join()},stock:num($('k').value),olds:edit?old.olds:undefined};
+ const o={id:edit||Date.now(),name,aka:$('aka').value.trim(),desc:$('desc').value.trim(),base,company,grade,flavor,gradeOn,flavorOn,curOn:$('con').checked,byTk:$('byt').checked,minTk:num($('mt').value),unit:$('u1').value.trim(),alt,photos:pics.slice(0,3),price,mrp:num($('mrp').value),cost:num($('b').value),amts:[...document.querySelectorAll('.amt:checked')].map(c=>+c.value).sort((a,b)=>a-b),wu:webPick().n==2?alt.length:Math.min(webPick().n,alt.length),wq:num($('wq').value),wsub:webPick().sub,ref:{u:+$('su').value,v:num($('sval').value),at:[price,...alt.map(u=>u.price)].join()},stock:num($('k').value),olds:edit?old.olds:undefined};
  trim(o);
  const before=D.items.slice(),x=D.items.findIndex(i=>i.id==o.id);x<0?D.items.push(o):D.items[x]=o;
  if(!save()){D.items=before;return}
@@ -904,7 +904,7 @@ function mrpStockBox(e){
  setTimeout(()=>{if(!$('mval'))return;const v=num($('mrp').value);MP.forEach((id,n)=>{const x=$(id);if(x.value&&Math.abs(num(x.value)-r2(v*facOf(n)))<.01)x.dataset.auto='1'});mrpStockSync()});
  return `<h2>MRP (না থাকলে খালি)</h2><label>MRP কোন এককে<select id="mu" style="width:100%">${opts}</select></label><label>MRP<input id="mval" inputmode="decimal" value="${esc(e.mrp||'')}"></label>
  ${MP.map((id,n)=>`<label id="mrow${n}"><span id="ml${n}"></span><input id="${id}" inputmode="decimal" value="${esc((n?(a[n-1]||{}).mrp:e.mrp)||'')}"></label>`).join('')}
- <label>অনলাইনে প্রথমে কোন এককের দাম দেখাবে<select id="wu" style="width:100%">${[0,1,2].map(n=>`<option value="${n}" ${n==(e.wu||0)?'selected':''}>${bn(n+1)} নম্বর একক</option>`).join('')}</select></label><h2>স্টক</h2><label>স্টক কোন এককে<select id="ku" style="width:100%">${opts}</select></label><label>স্টক কত আছে<input id="kval" inputmode="decimal" value="${esc(e.stock??'')}"></label><input id="k" type="hidden" value="${esc(e.stock??'')}"><small id="kinfo"></small>`;
+ <label>অনলাইনে প্রথমে কত পরিমাণের দাম দেখাবে<input id="wq" inputmode="decimal" placeholder="যেমন: ১০০ (খালি রাখলে ১)" value="${e.wq||''}"></label><label>কোন একক<select id="wu" style="width:100%">${[0,1,2].map(n=>`<option value="${n}" ${n==(e.wu||0)?'selected':''}>${bn(n+1)} নম্বর একক</option>`).join('')}<option value="g" ${e.wsub=='g'?'selected':''}>গ্রাম</option><option value="ml" ${e.wsub=='ml'?'selected':''}>মিলি</option></select></label><small id="winfo" style="display:block;font-weight:700"></small><h2>স্টক</h2><label>স্টক কোন এককে<select id="ku" style="width:100%">${opts}</select></label><label>স্টক কত আছে<input id="kval" inputmode="decimal" value="${esc(e.stock??'')}"></label><input id="k" type="hidden" value="${esc(e.stock??'')}"><small id="kinfo"></small>`;
 }
 function mrpStockSync(){
  if(!$('mval'))return;
@@ -915,6 +915,7 @@ function mrpStockSync(){
   $('ml'+n).textContent='প্রতি '+unitName(n)+' MRP';$('mrow'+n).style.display=slotOk(n)?'':'none'});
  const kf=facOf(+$('ku').value),kv=$('kval');
  if(kv.dataset.typed)$('k').value=kf>0&&kv.value.trim()!==''?r3(num(kv.value)*kf):'';
+ webSync();
  const base=num($('k').value);
  $('kinfo').textContent=$('k').value===''?'':'মোট স্টক: '+[0,1,2].filter(n=>slotOk(n)&&facOf(n)>0).map(n=>bn(r3(base/facOf(n)))+' '+unitName(n)).join(' = ');
 }
@@ -935,6 +936,41 @@ function addAmt(){
  if(old)old.checked=true;else $('amts').insertAdjacentHTML('beforeend',amtTick(a,true));
  $('camt').value='';
 }
+/* অনলাইনে প্রথমে দেখানো পরিমাণ */
+const SUB={g:['গ্রাম',/^(কেজি|কিলো|kg)$/i],ml:['মিলি',/^(লিটার|ltr|l)$/i]};
+const webPick=()=>{const v=$('wu').value,s=SUB[v];return s?{n:0,sub:s[1].test($('u1').value.trim())?v:''}:{n:+v,sub:''}};
+function webShow(i){
+ const s=SUB[i.wsub],ok=s&&s[1].test(i.unit||'');
+ if(!ok&&!(i.wq>0))return {};
+ const q=i.wq>0?i.wq:100,name=ok?s[0]:((i.wu?(i.alt||[])[i.wu-1]:null)||{n:i.unit}).n||'';
+ return{dq:ok?q/1000:q,dl:bn(q)+' '+name};
+}
+function webSync(){
+ if(!$('wq'))return;
+ const o=$('wu').options;o[3].hidden=!SUB.g[1].test($('u1').value.trim());o[4].hidden=!SUB.ml[1].test($('u1').value.trim());
+ const{n,sub}=webPick(),q=num($('wq').value)||(sub?100:1),price=num($(SP[n]).value),sum=price*(sub?q/1000:q);
+ $('winfo').textContent=sum>0?'অনলাইনে দেখাবে: '+bn(q)+' '+(sub?SUB[sub][0]:unitName(n))+' = '+tk(sum):'';
+}
+document.addEventListener('input',()=>webSync());
+/* পণ্যের ফর্ম: প্রতিটি অংশ আলাদা রঙের বাক্সে */
+function boxForm(){
+ if(tab!='stock'||!$('sval')||$('v').querySelector('.sec'))return;
+ const v=$('v'),top=e=>{while(e&&e.parentNode!==v)e=e.parentNode;return e};
+ const head=id=>{let e=top($(id));while(e&&e.tagName!='H2')e=e.previousElementSibling;return e};
+ const save=top(v.querySelector('button[onclick="keep()"]'));
+ const parts=[[top($('n')),'পণ্যের পরিচয়','#e8f1ff'],[top($('u1')),'একক','#fff0dc'],[top($('byt')),'টাকার অপশন','#f3e8ff'],[head('bval'),'','#ffe4e4'],[head('sval'),'','#e3f6e5'],[head('mval'),'','#fff9cc'],[top($('wq')),'অনলাইনে দেখানো','#dff6f8'],[head('kval'),'','#ffe6f1'],[head('u2p')&&null,'','']].filter(p=>p[0]);
+ let pic=top(v.querySelector('input[type="file"]'));while(pic&&pic.tagName!='H2')pic=pic.previousElementSibling;
+ if(pic)parts.push([pic,'','#eceff1']);
+ const starts=new Set(parts.map(p=>p[0]));
+ for(const[start,title,bg]of parts){
+  const box=document.createElement('div');box.className='sec';box.style.cssText=`background:${bg};color:#1d2433;border:1px solid #0002;border-radius:12px;padding:4px 12px 12px;margin:12px 0`;
+  v.insertBefore(box,start);
+  if(title)box.insertAdjacentHTML('afterbegin',`<h2>${title}</h2>`);
+  let e=start;do{const next=e.nextElementSibling;box.appendChild(e);e=next}while(e&&e!==save&&!starts.has(e));
+ }
+}
+const showPlain=show;
+show=()=>{showPlain();boxForm()};
 /* বিল হলেই প্রিন্ট */
 const sellNoPrint=sell;
 sell=()=>{const old=new Set(D.sales);sellNoPrint();const x=D.sales.find(r=>!old.has(r));if(!x)return;x.qr=!!(D.qr||{}).on;numberBills();save();if(prc().auto)printBill(x.t)};
