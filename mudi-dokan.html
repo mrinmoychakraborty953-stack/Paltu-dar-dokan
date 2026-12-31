@@ -96,7 +96,7 @@ nav.d-row.s-top button:not(.m),nav.d-row.s-bottom button:not(.m){flex:1 0 auto;m
 #print{display:none}
 @media print{@page{margin:0}body{padding:0!important;background:#fff!important}body>*:not(#print){display:none!important}#print{display:block!important}#print img{width:48mm;display:block;margin:0 auto}}
 .row{flex-wrap:wrap}.row>span{min-width:55%}
-.sbar{position:sticky;top:0;z-index:6;background:var(--card);padding:8px 0;border-bottom:1px solid var(--line)}.sbar #sq{flex:1;min-width:0}.grid.hs{display:flex;flex-wrap:nowrap;overflow-x:auto;gap:8px;margin:6px 0 0;scroll-snap-type:x proximity}.grid.hs>button{flex:0 0 132px;scroll-snap-align:start;overflow-wrap:anywhere}
+.sbar{position:sticky;top:0;z-index:6;background:var(--card);padding:8px 0;border-bottom:1px solid var(--line)}.sbar #sq{flex:1;min-width:0}.grid.hs{display:flex;flex-wrap:nowrap;overflow-x:auto;gap:8px;margin:6px 0 0;scroll-snap-type:x proximity}.grid.hs>button,.grid.hs>div{flex:0 0 132px;scroll-snap-align:start;overflow-wrap:anywhere}
 .row>img{flex:none}.row>img+span{min-width:45%}
 
 /* থ্রিডি মেনু বার ও ট্যাব (নিজের বেছে নেওয়া রঙেও কাজ করে) */
@@ -166,10 +166,15 @@ const r3=n=>Math.round(n*1000)/1000;
 const pic=(p,z)=>p&&String(p).startsWith('data:image/')?`<img src="${esc(p)}" alt="" style="width:${z}px;height:${z}px;object-fit:cover;border-radius:6px;margin:2px">`:'';
 function twice(k){if(armed==k){armed='';return true}armed=k;say('নিশ্চিত হলে আবার চাপুন।');return false}
 
+const uPick={};
+function uCard(i,keys,btn){const key=keys.includes(uPick[i.id])?uPick[i.id]:keys[0],{u}=unit(key),old=k=>k.split(':')[2];
+ return `<div style="display:flex;flex-direction:column;gap:4px;min-width:0">${btn(key,u,old(key))}${keys.length>1?`<select aria-label="${esc(i.name)} একক" style="width:100%;padding:8px;font:inherit" onchange="uSet(${i.id},this.value)">${keys.map(k=>{const v=unit(k).u;return `<option value="${k}" ${k==key?'selected':''}>${esc(v.n||'একক')} · ${money(i.curOn,v.price)}${old(k)?' (পুরোনো দাম)':''}</option>`}).join('')}</select>`:''}</div>`}
+function uSet(id,key){uPick[id]=key;if($('olist'))oGridDraw();else list()}
 function list(){
  if(tab=='buy')return buyList();
  const f=D.items.filter(i=>hit(i,q));
- $('list').innerHTML=f.map(i=>[0,1,2].filter(k=>!k||(i.alt||[])[k-1]).map(k=>[null,...(i.olds||[]).filter(o=>o.qty>=(k?i.alt[k-1].f:1))].map(o=>{const key=i.id+':'+k+(o?':'+o.t:''),{u}=unit(key),has=(i.olds||[]).some(x=>x.qty>0);return `<button onclick="add('${k||o?key:i.id}')">${pic((i.photos||[]).find(Boolean),56)}<br>${esc(i.name)}${has?`<br><b>${o?'পুরোনো দাম':'নতুন দাম'}</b>`:''}<small>${money(i.curOn,u.price)}${u.n?' / '+esc(u.n):''} · আছে ${bn(o?o.qty:i.stock)} ${esc(i.unit||'')}</small></button>`}).join('')).join('')).join('')||'<small>কোনো পণ্য পাওয়া যায়নি।</small>';
+ $('list').innerHTML=f.map(i=>{const has=(i.olds||[]).some(x=>x.qty>0),keys=[0,1,2].filter(k=>!k||(i.alt||[])[k-1]).flatMap(k=>[null,...(i.olds||[]).filter(o=>o.qty>=(k?i.alt[k-1].f:1))].map(o=>k||o?i.id+':'+k+(o?':'+o.t:''):String(i.id)));
+  return uCard(i,keys,(key,u,o)=>`<button style="flex:1" onclick="add('${key}')">${pic((i.photos||[]).find(Boolean),56)}<br>${esc(i.name)}${has?`<br><b>${o?'পুরোনো দাম':'নতুন দাম'}</b>`:''}<small>${money(i.curOn,u.price)}${u.n?' / '+esc(u.n):''} · আছে ${bn(o?o.qty:i.stock)} ${esc(i.unit||'')}</small></button>`)}).join('')||'<small>কোনো পণ্য পাওয়া যায়নি।</small>';
 }
 const V={
 sell(){
@@ -375,8 +380,8 @@ V.order=()=>{
 const oKeys=()=>Object.keys(ocart).filter(k=>{const i=item(k.split(':')[0]),x=+k.split(':')[1]||0;return i&&(!x||(i.alt||[])[x-1])});
 const oTotal=()=>Math.round(oKeys().reduce((a,k)=>a+unit(k).u.price*ocart[k],0)*100)/100;
 function oGrid(){
- return D.items.filter(i=>hit(i,oq)).map(i=>[0,1,2].filter(k=>!k||(i.alt||[])[k-1]).map(k=>{const key=String(i.id)+(k?':'+k:''),{u}=unit(key),n=ocart[key];
-  return `<button style="text-align:center${n?';border:3px solid #1b7f3b':''}" onclick="oAdd('${key}')">${pic((i.photos||[]).find(Boolean),96)||'<span style="font-size:48px">🛒</span>'}<br>${esc(i.name)}<small>${money(i.curOn,u.price)}${u.n?' / '+esc(u.n):''} · আছে ${bn(i.stock)} ${esc(i.unit||'')}</small>${n?`<small><b style="color:#1b7f3b">✓ ${esc(amount(n,u.n))}</b></small>`:''}</button>`}).join('')).join('')||'<small>কোনো পণ্য পাওয়া যায়নি।</small>';
+ return D.items.filter(i=>hit(i,oq)).map(i=>{const keys=[0,1,2].filter(k=>!k||(i.alt||[])[k-1]).map(k=>String(i.id)+(k?':'+k:'')),chosen=keys.filter(k=>ocart[k]);
+  return uCard(i,keys,(key,u)=>`<button style="flex:1;text-align:center${chosen.length?';border:3px solid #1b7f3b':''}" onclick="oAdd('${key}')">${pic((i.photos||[]).find(Boolean),96)||'<span style="font-size:48px">🛒</span>'}<br>${esc(i.name)}<small>${money(i.curOn,u.price)}${u.n?' / '+esc(u.n):''} · আছে ${bn(i.stock)} ${esc(i.unit||'')}</small>${chosen.map(k=>`<small><b style="color:#1b7f3b">✓ ${esc(amount(ocart[k],unit(k).u.n))}</b></small>`).join('')}</button>`)}).join('')||'<small>কোনো পণ্য পাওয়া যায়নি।</small>';
 }
 function oCartHtml(){
  const c=oKeys();
