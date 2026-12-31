@@ -288,7 +288,7 @@ function voice(){
 const billForm=V.sell;
 V.sell=()=>{
  const back=`<button onclick="openBill('')">ফিরে যান</button>`;
- if(bill=='new')return back+(billWho===null&&D.sales.some(x=>x.t==lastBill)?`<div class="row"><span>শেষ বিল${billBtns(lastBill)}</span></div>`:'')+(billWho===null?whoForm():billForm());
+ if(bill=='new')return back+(billWho===null?whoForm():billForm());
  if(bill=='old')return back+`<h2>পূর্ববর্তী বিল</h2>${D.sales.slice().reverse().map(x=>`<div class="row"><span>${esc(x.who||'নগদ ক্রেতা')}<small>${new Date(x.t).toLocaleString('bn-BD',{dateStyle:'medium',timeStyle:'short'})}</small><small>${x.lines.map(l=>esc(l.name)+' × '+bn(l.n)).join(', ')}</small>${x.lines.some(l=>off(l.mrp,l.price,l.n))?`<small>ছাড় ${tk(x.lines.reduce((a,l)=>a+off(l.mrp,l.price,l.n),0))}</small>`:''}${x.paid<x.total?`<small>বিলের সময় বাকি ${tk(x.total-x.paid)}</small>`:''}${billBtns(x.t)}</span><b>${tk(x.total)}</b><button onclick="undo(${x.t})">বাতিল</button></div>`).join('')||'<small>এখনো কোনো বিল নেই।</small>'}`;
  return `<button class="p" style="width:100%;padding:18px;margin-bottom:10px" onclick="openBill('new')">+ নতুন বিল করুন</button><button style="width:100%;padding:18px" onclick="openBill('old')">পূর্ববর্তী বিল দেখুন</button>`;
 };
