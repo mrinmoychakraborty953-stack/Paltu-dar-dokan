@@ -62,6 +62,16 @@ nav.mini.mini.p-tr{top:calc(8px + env(safe-area-inset-top,0px));bottom:auto;left
 nav.mini.mini.p-bl{top:auto;bottom:calc(12px + env(safe-area-inset-bottom,0px));left:12px;right:auto}
 nav.mini.mini.p-bc{top:auto;bottom:calc(12px + env(safe-area-inset-bottom,0px));left:50%;right:auto;transform:translateX(-50%)}
 nav.mini.mini.p-br{top:auto;bottom:calc(12px + env(safe-area-inset-bottom,0px));left:auto;right:12px}
+/* মেনু বোতাম সবসময় একই জায়গায়; শুধু ট্যাবগুলো সরে আসে ও ঢোকে */
+nav.hid .m{position:fixed;z-index:2;margin:0;top:auto;left:auto;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));border:1px solid var(--line);border-radius:24px;background:var(--card)}
+nav.hid.s-left .m{left:12px;right:auto}
+nav.hid.s-top .m{top:calc(8px + env(safe-area-inset-top,0px));bottom:auto}
+nav.hid.p-tl .m,nav.hid.p-tc .m,nav.hid.p-tr .m{top:calc(8px + env(safe-area-inset-top,0px));bottom:auto}
+nav.hid.p-bl .m,nav.hid.p-bc .m,nav.hid.p-br .m{top:auto;bottom:calc(12px + env(safe-area-inset-bottom,0px))}
+nav.hid.p-tl .m,nav.hid.p-bl .m{left:12px;right:auto}
+nav.hid.p-tr .m,nav.hid.p-br .m{left:auto;right:12px}
+nav.hid.p-tc .m,nav.hid.p-bc .m{left:50%;right:auto;translate:-50% 0}
+nav.mini.mini.mini{top:0;left:0;right:auto;bottom:auto;width:0;height:0;overflow:visible;border:0;padding:0;background:transparent;transform:none}
 header{display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center;line-height:1.35;border-radius:0 0 22px 22px;box-shadow:0 4px 14px rgba(0,0,0,.18)}
 #ht{width:100%;overflow-wrap:anywhere}
 header{position:relative;overflow:hidden;justify-content:flex-start;padding:0 0 8px;gap:6px}
@@ -620,14 +630,49 @@ function side(){return ['top','left','right'].includes(D.pos)?D.pos:'bottom'}
 function fit(){
  const s=side(),n=$('nav'),b=document.body.style;
  b.padding='0';
+ if(n.style)n.style.top=n.style.bottom=n.style.left=n.style.right='';
  if(n.classList.contains('mini')){b.paddingBottom='76px';return}
- const size=(s=='left'||s=='right')?n.offsetWidth:n.offsetHeight;
+ const m=n.classList.contains('hid')&&n.querySelector&&n.querySelector('.m');
+ if(m)clearOf(n,m,s);
+ let size=(s=='left'||s=='right')?n.offsetWidth:n.offsetHeight;
+ if(m){const r=n.getBoundingClientRect();size={top:r.bottom,bottom:innerHeight-r.top,left:r.right,right:innerWidth-r.left}[s]}
  b['padding'+s[0].toUpperCase()+s.slice(1)]=size+'px';
+}
+// ট্যাবের বার যেন মেনু বোতামকে ঢেকে না ফেলে
+function clearOf(n,m,s){
+ const k=m.getBoundingClientRect(),r=n.getBoundingClientRect();
+ if(k.right<=r.left||k.left>=r.right||k.bottom<=r.top||k.top>=r.bottom)return;
+ const low=k.top+k.height/2>innerHeight/2,x=k.left+k.width/2;
+ if((s=='top'&&!low)||(s=='bottom'&&low)){
+  if(x>innerWidth*.66)n.style.right=(innerWidth-k.left+4)+'px';
+  else if(x<innerWidth*.34)n.style.left=(k.right+4)+'px';
+  else if(low)n.style.bottom=(innerHeight-k.top+4)+'px';
+  else n.style.top=(k.bottom+4)+'px';
+ }else if(low)n.style.bottom=(innerHeight-k.top+4)+'px';
+ else n.style.top=(k.bottom+4)+'px';
+}
+// ট্যাবগুলো মেনু বোতামের দিক থেকে সরে আসে, আবার সেদিকেই ঢুকে যায়
+let navBusy=false;
+function toggleNav(m){
+ const n=$('nav'),open=n.classList.contains('mini');
+ if(navBusy)return;
+ if(open){n.classList.remove('mini');fit()}
+ D.navOpen=open;save();
+ const k=m.getBoundingClientRect(),col=n.classList.contains('d-col');
+ const d=col?`translateY(${k.top>innerHeight/2?60:-60}px)`:`translateX(${k.left+k.width/2>innerWidth/2?80:-80}px)`;
+ const f=[{transform:d,opacity:0},{transform:'none',opacity:1}];
+ const tabs=[...n.querySelectorAll('button:not(.m)')];
+ const done=()=>{navBusy=false;if(!open){n.classList.add('mini');fit()}paint(m)};
+ if(!tabs.length||!tabs[0].animate)return done();
+ navBusy=true;
+ const a=tabs.map(t=>t.animate(open?f:[f[1],f[0]],{duration:220,easing:'ease-out',fill:open?'none':'forwards'}));
+ a[0].onfinish=()=>{done();if(!open)a.forEach(x=>x.cancel())};
+ if(open)paint(m);
 }
 const logo=()=>{const i=(D.menu||{}).img;return i&&i.startsWith('data:image/')?`<img src="${esc(i)}" alt="মেনু" style="width:28px;height:28px;object-fit:cover;border-radius:6px;vertical-align:middle">`:''};
 function menuBtn(){
  const m=D.menu||{},t=m.text??'মেনু';
- return `<button class="m" style="${esc((m.c?'color:'+m.c+';':'')+(m.bg?'background:'+m.bg:''))}" onclick="D.navOpen=!$('nav').classList.toggle('mini');save();fit();paint(this)">${logo()||'☰'} ${esc(t)}</button>`;
+ return `<button class="m" style="${esc((m.c?'color:'+m.c+';':'')+(m.bg?'background:'+m.bg:''))}" onclick="toggleNav(this)">${logo()||'☰'} ${esc(t)}</button>`;
 }
 function paint(b){const m=D.menu||{},open=!$('nav').classList.contains('mini');b.style.color=(open&&m.sel)||m.c||'';badge()}
 function menuSet(){
