@@ -219,38 +219,54 @@ function allPeople(){
  const names=[...new Set([...saved.map(p=>p.name),...Object.keys(D.cust),...D.sales.map(x=>x.who),...(D.orders||[]).map(x=>x.name)].filter(Boolean))];
  return names.map(name=>({...saved.find(p=>p.name==name),name}));
 }
-V.people=()=>`<h2>ক্রেতা যোগ বা বদলান</h2><input id="pn" placeholder="ক্রেতার নাম"><input id="pp" type="tel" placeholder="মোবাইল নম্বর"><input id="pa" placeholder="ঠিকানা">
- <button class="p" style="width:100%" onclick="savePerson()">ক্রেতা সেভ করুন</button>
- <h2>সব ক্রেতা</h2>${allPeople().map((p,n)=>{
+// ক্রেতা ও সরবরাহকারী: দুটি করে ট্যাব
+let pv={people:'list',sup:'list'};
+const subTabs=(g,a,l,n)=>`<div style="display:flex;gap:8px;margin-bottom:10px">${[['add',a],['list',l+' ('+bn(n)+')']].map(([k,t])=>`<button id="${g}_b_${k}" class="${pv[g]==k?'p':''}" style="flex:1;min-width:0;padding:14px 6px" onclick="subTab('${g}','${k}')">${t}</button>`).join('')}</div>`;
+function subTab(g,v){pv[g]=v;for(const k of['add','list']){$(g+'_'+k).style.display=k==v?'':'none';$(g+'_b_'+k).className=k==v?'p':''}say('')}
+const subBox=(g,k,h)=>`<div id="${g}_${k}" style="${pv[g]==k?'':'display:none'}">${h}</div>`;
+const payRow=(id,fn)=>`<div style="display:flex;gap:6px;margin-top:6px"><input id="${id}" inputmode="decimal" placeholder="জমা টাকা" style="min-width:0;flex:1"><button class="p" onclick="${fn}">জমা করুন</button></div>`;
+const paid=(list,name)=>(list||[]).filter(x=>x.name==name).slice(-3).reverse().map(x=>`<small>${new Date(x.t).toLocaleDateString('bn-BD')} জমা ${tk(x.amt)}</small>`).join('');
+const dueMarkOf=(d,l)=>`<b style="float:right;color:${d>0?'#c62828':'#1b7f3b'}">${d>0?l+' '+tk(d):d<0?'অগ্রিম '+tk(-d):'বাকি নেই'}</b>`;
+function payPerson(n){
+ const name=allPeople()[n].name,a=num($('cp'+n).value),d=r2(D.cust[name]||0);
+ if(a<=0)return say('জমা টাকা লিখুন।');
+ if(a>d)return say('বাকির চেয়ে বেশি লেখা হয়েছে। বাকি '+tk(d));
+ D.cust[name]=r2(d-a);(D.custPay=D.custPay||[]).push({t:Date.now(),name,amt:a});
+ save();show();say(name+': জমা হয়েছে। বাকি রইল '+tk(D.cust[name]));
+}
+V.people=()=>`${subTabs('people','➕ নতুন ক্রেতা যুক্ত করুন','📋 ক্রেতাদের তালিকা দেখুন',allPeople().length)}${subBox('people','add',`<h2>ক্রেতা যোগ বা বদলান</h2><input id="pn" placeholder="ক্রেতার নাম"><input id="pp" type="tel" placeholder="মোবাইল নম্বর"><input id="pa" placeholder="ঠিকানা">
+ <button class="p" style="width:100%" onclick="savePerson()">ক্রেতা সেভ করুন</button>`)}
+ ${subBox('people','list',`<h2>সব ক্রেতা</h2>${allPeople().map((p,n)=>{
   const sales=D.sales.filter(x=>x.who==p.name),orders=(D.orders||[]).filter(x=>x.name==p.name);
   const only=!sales.length&&!orders.length&&!D.cust[p.name];
   const phone=p.phone||(orders.find(x=>x.phone)||{}).phone||'';
-  return `<div class="row"><span>${esc(p.name)}<small>${[phone,p.addr].filter(Boolean).map(esc).join(' · ')}</small><small>বাকি ${tk(D.cust[p.name]||0)} · কিনেছেন ${tk(sales.reduce((a,x)=>a+x.total,0))} · অর্ডার ${bn(orders.length)}</small></span><button onclick="editPerson(${n})">বদলান</button>${only?`<button onclick="dropPerson(${n})" aria-label="মুছুন">✕</button>`:''}</div>`}).join('')||'<small>এখনো কোনো ক্রেতা নেই।</small>'}`;
+  const d=r2(D.cust[p.name]||0);
+  return `<div class="row"><span style="flex-basis:100%"><b>${esc(p.name)}</b> ${dueMarkOf(d,'বাকি')}${d>0?payRow('cp'+n,`payPerson(${n})`):''}${paid(D.custPay,p.name)}<small>${[phone,p.addr].filter(Boolean).map(esc).join(' · ')}</small><small>কিনেছেন ${tk(sales.reduce((a,x)=>a+x.total,0))} · অর্ডার ${bn(orders.length)}</small></span><button onclick="editPerson(${n})">বদলান</button>${only?`<button onclick="dropPerson(${n})" aria-label="মুছুন">✕</button>`:''}</div>`}).join('')||'<small>এখনো কোনো ক্রেতা নেই।</small>'}`)}`;
 function savePerson(){
  const name=$('pn').value.trim();
  if(!name)return say('ক্রেতার নাম লিখুন।');
  D.people=(D.people||[]).filter(p=>p.name!=name);
  D.people.push({name,phone:$('pp').value.trim(),addr:$('pa').value.trim()});
- save();show();say('ক্রেতার তথ্য সেভ হয়েছে।');
+ pv.people='list';save();show();say('ক্রেতার তথ্য সেভ হয়েছে।');
 }
-function editPerson(n){const p=allPeople()[n];$('pn').value=p.name;$('pp').value=p.phone||'';$('pa').value=p.addr||'';scrollTo(0,0)}
+function editPerson(n){const p=allPeople()[n];subTab('people','add');$('pn').value=p.name;$('pp').value=p.phone||'';$('pa').value=p.addr||'';scrollTo(0,0)}
 function dropPerson(n){const name=allPeople()[n].name;if(!twice('p'+name))return;D.people=D.people.filter(p=>p.name!=name);delete D.cust[name];save();show();say('ক্রেতা মুছে ফেলা হয়েছে।')}
 function allSups(){
  const saved=D.sups||[];
  return [...new Set([...saved.map(p=>p.name),...(D.buys||[]).map(x=>x.from),...Object.keys(D.supDue||{})].filter(Boolean))].map(name=>({...saved.find(p=>p.name==name),name}));
 }
-V.sup=()=>`<h2>সরবরাহকারী যোগ বা বদলান</h2><input id="mn" placeholder="মহাজন / দোকানের নাম"><input id="mp" type="tel" placeholder="মোবাইল নম্বর"><input id="ma" placeholder="ঠিকানা">
- <button class="p" style="width:100%" onclick="saveSup()">সরবরাহকারী সেভ করুন</button>
- <h2>সব সরবরাহকারী</h2>${allSups().map((p,n)=>{
+V.sup=()=>`${subTabs('sup','➕ নতুন সরবরাহকারী যুক্ত করুন','📋 সরবরাহকারীদের তালিকা দেখুন',allSups().length)}${subBox('sup','add',`<h2>সরবরাহকারী যোগ বা বদলান</h2><input id="mn" placeholder="মহাজন / দোকানের নাম"><input id="mp" type="tel" placeholder="মোবাইল নম্বর"><input id="ma" placeholder="ঠিকানা">
+ <button class="p" style="width:100%" onclick="saveSup()">সরবরাহকারী সেভ করুন</button>`)}
+ ${subBox('sup','list',`<h2>সব সরবরাহকারী</h2>${allSups().map((p,n)=>{
   const b=(D.buys||[]).filter(x=>x.from==p.name);
-  const d=(D.supDue||{})[p.name]||0,pays=(D.supPay||[]).filter(x=>x.name==p.name).slice(-3).reverse();
-  return `<div class="row"><span>${esc(p.name)}${d>0?` <b style="color:#a3172b">পাবে ${tk(d)}</b>`:d<0?` <b>অগ্রিম ${tk(-d)}</b>`:''}${d>0?`<div style="display:flex;gap:6px"><input id="sp${n}" inputmode="decimal" placeholder="জমা টাকা" style="min-width:0;flex:1"><button class="p" onclick="paySup(${n})">জমা দিন</button></div>`:''}${pays.map(x=>`<small>${new Date(x.t).toLocaleDateString('bn-BD')} জমা ${tk(x.amt)}</small>`).join('')}<small>${[p.phone,p.addr].filter(Boolean).map(esc).join(' · ')}</small><small>মোট কিনেছেন ${tk(b.reduce((a,x)=>a+x.n*x.price,0))} · ${bn(b.length)} বার</small></span><button onclick="editSup(${n})">বদলান</button>${b.length||d?'':`<button onclick="dropSup(${n})" aria-label="মুছুন">✕</button>`}</div>`}).join('')||'<small>এখনো কোনো সরবরাহকারী নেই।</small>'}`;
+  const d=r2((D.supDue||{})[p.name]||0);
+  return `<div class="row"><span style="flex-basis:100%"><b>${esc(p.name)}</b> ${dueMarkOf(d,'পাবে')}${d>0?payRow('sp'+n,`paySup(${n})`):''}${paid(D.supPay,p.name)}<small>${[p.phone,p.addr].filter(Boolean).map(esc).join(' · ')}</small><small>মোট কিনেছেন ${tk(b.reduce((a,x)=>a+x.n*x.price,0))} · ${bn(b.length)} বার</small></span><button onclick="editSup(${n})">বদলান</button>${b.length||d?'':`<button onclick="dropSup(${n})" aria-label="মুছুন">✕</button>`}</div>`}).join('')||'<small>এখনো কোনো সরবরাহকারী নেই।</small>'}`)}`;
 function saveSup(){
  const name=$('mn').value.trim();
  if(!name)return say('সরবরাহকারীর নাম লিখুন।');
  D.sups=(D.sups||[]).filter(p=>p.name!=name);
  D.sups.push({name,phone:$('mp').value.trim(),addr:$('ma').value.trim()});
- save();show();say('সরবরাহকারীর তথ্য সেভ হয়েছে।');
+ pv.sup='list';save();show();say('সরবরাহকারীর তথ্য সেভ হয়েছে।');
 }
 function paySup(n){
  const name=allSups()[n].name,a=num($('sp'+n).value),d=(D.supDue||{})[name]||0;
@@ -259,7 +275,7 @@ function paySup(n){
  D.supDue[name]=r2(d-a);(D.supPay=D.supPay||[]).push({t:Date.now(),name,amt:a});
  save();show();say('জমা হয়েছে। বাকি রইল '+tk(D.supDue[name]));
 }
-function editSup(n){const p=allSups()[n];$('mn').value=p.name;$('mp').value=p.phone||'';$('ma').value=p.addr||'';scrollTo(0,0)}
+function editSup(n){const p=allSups()[n];subTab('sup','add');$('mn').value=p.name;$('mp').value=p.phone||'';$('ma').value=p.addr||'';scrollTo(0,0)}
 function dropSup(n){const name=allSups()[n].name;if(!twice('m'+name))return;D.sups=D.sups.filter(p=>p.name!=name);save();show();say('সরবরাহকারী মুছে ফেলা হয়েছে।')}
 let bill='',billWho=null,found=[];
 let vq=null;
@@ -814,7 +830,7 @@ function show(){
  const nv=$('nav'),on=nv.querySelector('button.on');nv.scrollLeft=keepX;
  if(on){const a=on.offsetLeft,z=a+on.offsetWidth;if(a<nv.scrollLeft)nv.scrollLeft=a;else if(z>nv.scrollLeft+nv.clientWidth)nv.scrollLeft=z-nv.clientWidth}
 }
-function go(k){oview='view';bill='';buyView='';tab=k;sub=false;edit=null;armed='';say('');show()}
+function go(k){oview='view';pv={people:'list',sup:'list'};bill='';buyView='';tab=k;sub=false;edit=null;armed='';say('');show()}
 function keepForm(){const w=$('who').value,p=$('paid').value;show();$('who').value=w;$('paid').value=p}
 function add(id){cart[id]=(cart[id]||0)+1;say('');keepForm()}
 function qty(id,v){const n=num(v);if(n>0)cart[id]=n;else delete cart[id];keepForm()}
@@ -1163,7 +1179,7 @@ sell=()=>{const old=new Set(D.sales);sellNoPrint();const x=D.sales.find(r=>!old.
 const DRAFT='mudi_draft';
 const allInputs=()=>[...document.querySelectorAll('#v input:not([type=file]),#v textarea,#v select')];
 function saveDraft(){
- const st={at:Date.now(),oedit,okeep,ocart,oq,oview,odraft,pview,tab,bill,buyView,sub,edit,q,deco,cart,billWho,bcart,supWho,bpaid,split,pics,picsFor,draft,billing,bv,be,asc,lastBill,kept,y:scrollY,
+ const st={at:Date.now(),pv,oedit,okeep,ocart,oq,oview,odraft,pview,tab,bill,buyView,sub,edit,q,deco,cart,billWho,bcart,supWho,bpaid,split,pics,picsFor,draft,billing,bv,be,asc,lastBill,kept,y:scrollY,
   f:allInputs().map((e,n)=>({id:e.id,n,v:e.value,c:e.checked,auto:e.dataset.auto||'',typed:e.dataset.typed||''})),
   open:[...document.querySelectorAll('#v details')].map(d=>d.open),
   box:[...document.querySelectorAll('#v [id$="box"]')].map(b=>[b.id,b.style.display])};
@@ -1174,7 +1190,7 @@ function loadDraft(){
  if(!s||Date.now()-s.at>12*3600e3)return startDraft();
  try{
   ({tab,bill,buyView,sub,edit,q,deco,cart,billWho,bcart,supWho,bpaid,billing,bv,be,asc,lastBill,draft}=s);
-  pview=s.pview||'add';oview=s.oview||'view';ocart=s.ocart||{};oedit=s.oedit||0;okeep=s.okeep||{};oq=s.oq||'';odraft=s.odraft||{};Object.assign(split,s.split);Object.assign(kept,s.kept||{});
+  pview=s.pview||'add';oview=s.oview||'view';ocart=s.ocart||{};pv=s.pv||pv;oedit=s.oedit||0;okeep=s.okeep||{};oq=s.oq||'';odraft=s.odraft||{};Object.assign(split,s.split);Object.assign(kept,s.kept||{});
   if(s.pics){pics=s.pics;picsFor=s.picsFor}
   show();
  }catch(e){localStorage.removeItem(DRAFT);return startDraft()}
