@@ -34,6 +34,7 @@ nav .on{color:var(--red);box-shadow:inset 0 3px var(--red)}
 details{padding:6px 0 10px}summary{cursor:pointer;font-weight:600;color:var(--red)}
 details input[type=color]{height:40px;padding:2px}
 nav button{position:relative}.bd{position:absolute;top:2px;right:2px;min-width:22px;height:22px;line-height:22px;padding:0 5px;box-sizing:border-box;border-radius:11px;background:#e11d1d;color:#fff;font-size:13px;font-style:normal;font-weight:700;text-align:center;pointer-events:none}
+nav button.on{background:var(--red)!important;color:#fff!important}.bd{border:2px solid #fff}
 nav button.new{transform-origin:right bottom;animation:newpop .9s ease-in-out infinite}@keyframes newpop{50%{transform:scale(1.14)}}
 nav .m{display:none}nav.hid .m{display:block;flex:0 0 auto;padding:10px 14px;white-space:nowrap}
 nav.mini button:not(.m){display:none}
@@ -338,8 +339,8 @@ function allSet(){
 }
 function look(k){
  const s={...D.all,...(tabs().find(t=>t.k==k)||{}).st};if(!Object.keys(s).length)return '';
- const c=k==tab?s.sel||'':s.c||'';
- return esc([c&&'color:'+c,k==tab&&s.sel&&'box-shadow:inset 0 3px '+s.sel,s.bg&&'background:'+s.bg,s.font&&`font-family:'${s.font}'`,s.al&&'text-align:'+s.al,s.b&&'font-weight:'+s.b,s.fs&&'font-size:'+s.fs+'px',s.h&&'min-height:'+s.h+'px'].filter(Boolean).join(';'));
+ const on=k==tab,c=on?'':s.c||'';
+ return esc([c&&'color:'+c,on&&s.sel&&`background:${s.sel}!important;border-color:${s.sel}`,!on&&s.bg&&'background:'+s.bg,s.font&&`font-family:'${s.font}'`,s.al&&'text-align:'+s.al,s.b&&'font-weight:'+s.b,s.fs&&'font-size:'+s.fs+'px',s.h&&'min-height:'+s.h+'px'].filter(Boolean).join(';'));
 }
 const tabPage=V.set;
 const ACC=[['shop','দোকানের নাম','text'],['owner','মালিকের নাম','text'],['phone','মোবাইল নম্বর','tel'],['addr','ঠিকানা','text']];
