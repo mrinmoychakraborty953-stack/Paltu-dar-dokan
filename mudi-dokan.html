@@ -138,12 +138,12 @@ stock(){
  const e=item(edit)||draft||{};
  if(picsFor!==edit){pics=[...(e.photos||[])];picsFor=edit}
  const f=(id,l,v,m)=>`<label>${l}<input id="${id}" ${m?'inputmode="decimal"':''} value="${esc(v??'')}"></label>`;
- const alt=k=>{const a=(e.alt||[])[k-2]||{};return `<details ${a.n?'open':''}><summary>${bn(k)} নম্বর একক</summary>${f('u'+k+'n','এককের নাম (যেমন: বস্তা)',a.n)}${f('u'+k+'f','১ এককে প্রথম একক কতটা (যেমন: ৫০)',a.f,1)}${f('u'+k+'m','এই এককের MRP (না থাকলে খালি)',a.mrp||'',1)}</details>`};
+ const alt=k=>{const a=(e.alt||[])[k-2]||{};return `<details ${a.n?'open':''}><summary>${bn(k)} নম্বর একক</summary>${f('u'+k+'n','এককের নাম (যেমন: বস্তা)',a.n)}${f('u'+k+'f','১ এককে প্রথম একক কতটা (যেমন: ৫০)',a.f,1)}</details>`};
  return `<h2>${edit?'পণ্য বদলান':'নতুন পণ্য'}</h2>${f('n','পণ্যের নাম',e.base??e.name)}${f('aka','অন্য নাম, সার্চের জন্য (কমা দিয়ে, যেমন: আলু, potato, aloo)',e.aka)}
  <label>পণ্যের বর্ণনা (ছবিতে ক্লিক করলে গ্রাহক দেখবেন)<textarea id="desc" rows="3" maxlength="500" style="width:100%">${esc(e.desc||'')}</textarea></label><label>কোম্পানি (না থাকলে খালি)<input id="co" list="colist" value="${esc(e.company||'')}"></label><datalist id="colist">${[...new Set(D.items.map(i=>i.company).filter(Boolean))].map(c=>`<option value="${esc(c)}">`).join('')}</datalist>
  ${tog('gon','গ্রেড',e.gradeOn??!!e.grade,'gbox')}<div id="gbox" style="display:${(e.gradeOn??!!e.grade)?'block':'none'}"><label>গ্রেডের নাম (নিজের মতো লিখুন)<input id="gr" list="glist" value="${esc(e.grade||'')}"></label><datalist id="glist">${[...new Set([...D.items.map(i=>i.grade),...grades()].filter(Boolean))].map(g=>`<option value="${esc(g)}">`).join('')}</datalist></div>
  ${tog('fon','ফ্লেভার',e.flavorOn??!!e.flavor,'fbox')}<div id="fbox" style="display:${(e.flavorOn??!!e.flavor)?'block':'none'}">${f('fl','ফ্লেভারের নাম',e.flavor)}</div>
- ${f('u1','প্রথম একক (যেমন: কেজি, পিস)',e.unit)}${alt(2)}${alt(3)}${tog('byt','টাকার অঙ্কে কেনা',!!e.byTk,'tbox')}<div id="tbox" style="display:${e.byTk?'block':'none'}">${f('mt','সর্বনিম্ন কত টাকার নেওয়া যাবে',e.minTk||'',1)}</div>${tog('con','টাকার একক',e.curOn!==false,'cbox')}<div id="cbox" style="display:${e.curOn!==false?'block':'none'}"><label>টাকার একক (সব পণ্যে একই থাকবে)<select style="width:100%" onchange="D.cur=this.value;save();say('টাকার একক সেভ হয়েছে।')">${['টাকা','₹','Tk ','Rs ','$'].map(c=>`<option value="${c}" ${c==(isTk(D.cur)?'টাকা':D.cur)?'selected':''}>${c}</option>`).join('')}</select></label></div>${priceBox(e)}${f('mrp','MRP (প্রথম এককের, না থাকলে খালি)',e.mrp||'',1)}${f('k','স্টক কত আছে (প্রথম এককে)',e.stock,1)}
+ ${f('u1','প্রথম একক (যেমন: কেজি, পিস)',e.unit)}${alt(2)}${alt(3)}${tog('byt','টাকার অঙ্কে কেনা',!!e.byTk,'tbox')}<div id="tbox" style="display:${e.byTk?'block':'none'}">${f('mt','সর্বনিম্ন কত টাকার নেওয়া যাবে',e.minTk||'',1)}${amtBox(e)}</div>${tog('con','টাকার একক',e.curOn!==false,'cbox')}<div id="cbox" style="display:${e.curOn!==false?'block':'none'}"><label>টাকার একক (সব পণ্যে একই থাকবে)<select style="width:100%" onchange="D.cur=this.value;save();say('টাকার একক সেভ হয়েছে।')">${['টাকা','₹','Tk ','Rs ','$'].map(c=>`<option value="${c}" ${c==(isTk(D.cur)?'টাকা':D.cur)?'selected':''}>${c}</option>`).join('')}</select></label></div>${priceBox(e)}${mrpStockBox(e)}
  <h2>ছবি (৩টি)</h2>${[0,1,2].map(n=>`<div class="row"><span id="pv${n}">${pic(pics[n],64)||'ছবি '+bn(n+1)}</span><input type="file" accept="image/*" style="width:180px" onchange="setPic(${n},this.files[0])"><button onclick="setPic(${n})" aria-label="ছবি সরান">✕</button></div>`).join('')}
  <button class="p" onclick="keep()">পণ্য সেভ করুন</button> ${edit?`<button onclick="drop()">মুছে ফেলুন</button>${e.gradeOn??!!e.grade?' <button onclick="copyGrade()">অন্য গ্রেড যোগ</button>':''}`:''}
  <h2>সব পণ্য</h2>${D.items.map(i=>`<div class="row"><span>${esc(i.name)}<small>দাম ${money(i.curOn,i.price)} · স্টক ${bn(i.stock)} ${esc(i.unit||'')}${i.stock<=5?' · কম আছে':''}</small>${(i.photos||[]).map(p=>pic(p,40)).join('')}</span><button onclick="edit=${i.id};draft=null;show();scrollTo(0,0)">বদলান</button></div>`).join('')}`},
@@ -475,7 +475,7 @@ const showRules=()=>run(async()=>{
 });
 async function publish(){
  const o=D.online;
- const products=D.items.filter(i=>i.stock>0).flatMap(i=>[{n:i.unit,f:1,price:i.price,mrp:i.mrp},...(i.alt||[])].map((u,k)=>({id:i.id,k,f:u.f,name:i.name,company:i.company||'',aka:i.aka||'',desc:i.desc||'',byTk:!!i.byTk,minTk:i.minTk||0,...(k?{}:{pics:(i.photos||[]).filter(Boolean)}),unit:u.n||'',price:u.price,mrp:u.mrp||0,sym:i.curOn!==false,photo:(i.photos||[]).find(Boolean)||''})).filter(u=>u.f<=i.stock));
+ const products=D.items.filter(i=>i.stock>0).flatMap(i=>[{n:i.unit,f:1,price:i.price,mrp:i.mrp},...(i.alt||[])].map((u,k)=>({id:i.id,k,def:i.wu||0,f:u.f,name:i.name,company:i.company||'',aka:i.aka||'',desc:i.desc||'',byTk:!!i.byTk,amts:i.amts||[],minTk:i.minTk||0,...(k?{}:{pics:(i.photos||[]).filter(Boolean)}),unit:u.n||'',price:u.price,mrp:u.mrp||0,sym:i.curOn!==false,photo:(i.photos||[]).find(Boolean)||''})).filter(u=>u.f<=i.stock));
  const skip=['wa',...(o.delivery?[]:['area','fee','time'])];
  const body=JSON.stringify({open:!!o.open,delivery:!!o.delivery,shop:(D.acc||{}).shop||'',look:D.web||{},btn:D.btn||{},phone:(D.acc||{}).phone||'',addr:(D.acc||{}).addr||'',cur:isTk(D.cur)?'টাকা':D.cur,lines:ONLINE.filter(([k])=>!skip.includes(k)&&o[k]).map(([k,l])=>l.split(' (')[0]+': '+o[k]),products});
  if(body==lastSent)return;
@@ -661,7 +661,7 @@ function keep(){
   alt.push({n,f:uf,price:p,mrp:num($('u'+k+'m').value)})}
  const company=$('co').value.trim(),name=[base,flavor,grade].filter(Boolean).join(' - ')+(company?' ('+company+')':'');
  if(D.items.some(i=>i.id!=edit&&i.name==name))return say('এই নামের পণ্য আগে থেকেই আছে। গ্রেড বা ফ্লেভার বদলান।');
- const o={id:edit||Date.now(),name,aka:$('aka').value.trim(),desc:$('desc').value.trim(),base,company,grade,flavor,gradeOn,flavorOn,curOn:$('con').checked,byTk:$('byt').checked,minTk:num($('mt').value),unit:$('u1').value.trim(),alt,photos:pics.slice(0,3),price,mrp:num($('mrp').value),cost:num($('b').value),ref:{u:+$('su').value,v:num($('sval').value),at:[price,...alt.map(u=>u.price)].join()},stock:num($('k').value),olds:edit?old.olds:undefined};
+ const o={id:edit||Date.now(),name,aka:$('aka').value.trim(),desc:$('desc').value.trim(),base,company,grade,flavor,gradeOn,flavorOn,curOn:$('con').checked,byTk:$('byt').checked,minTk:num($('mt').value),unit:$('u1').value.trim(),alt,photos:pics.slice(0,3),price,mrp:num($('mrp').value),cost:num($('b').value),amts:[...document.querySelectorAll('.amt:checked')].map(c=>+c.value).sort((a,b)=>a-b),wu:+$('wu').value==2?alt.length:Math.min(+$('wu').value,alt.length),ref:{u:+$('su').value,v:num($('sval').value),at:[price,...alt.map(u=>u.price)].join()},stock:num($('k').value),olds:edit?old.olds:undefined};
  trim(o);
  const before=D.items.slice(),x=D.items.findIndex(i=>i.id==o.id);x<0?D.items.push(o):D.items[x]=o;
  if(!save()){D.items=before;return}
@@ -897,6 +897,44 @@ document.addEventListener('input',ev=>{
  if(t.id=='su'&&!$('sval').dataset.typed){const v=$(SP[+t.value]).value;if(v)$('sval').value=v}
  if(/^(u1|u[23][nf]|bu|bval|su|sval|s|u2p|u3p)$/.test(t.id))priceSync();
 });
+/* MRP ও স্টক: যে কোনো এককে */
+const MP=['mrp','u2m','u3m'];
+function mrpStockBox(e){
+ const a=e.alt||[],opts=[0,1,2].map(n=>`<option value="${n}">${bn(n+1)} নম্বর একক</option>`).join('');
+ setTimeout(()=>{if(!$('mval'))return;const v=num($('mrp').value);MP.forEach((id,n)=>{const x=$(id);if(x.value&&Math.abs(num(x.value)-r2(v*facOf(n)))<.01)x.dataset.auto='1'});mrpStockSync()});
+ return `<h2>MRP (না থাকলে খালি)</h2><label>MRP কোন এককে<select id="mu" style="width:100%">${opts}</select></label><label>MRP<input id="mval" inputmode="decimal" value="${esc(e.mrp||'')}"></label>
+ ${MP.map((id,n)=>`<label id="mrow${n}"><span id="ml${n}"></span><input id="${id}" inputmode="decimal" value="${esc((n?(a[n-1]||{}).mrp:e.mrp)||'')}"></label>`).join('')}
+ <label>অনলাইনে প্রথমে কোন এককের দাম দেখাবে<select id="wu" style="width:100%">${[0,1,2].map(n=>`<option value="${n}" ${n==(e.wu||0)?'selected':''}>${bn(n+1)} নম্বর একক</option>`).join('')}</select></label><h2>স্টক</h2><label>স্টক কোন এককে<select id="ku" style="width:100%">${opts}</select></label><label>স্টক কত আছে<input id="kval" inputmode="decimal" value="${esc(e.stock??'')}"></label><input id="k" type="hidden" value="${esc(e.stock??'')}"><small id="kinfo"></small>`;
+}
+function mrpStockSync(){
+ if(!$('mval'))return;
+ [0,1,2].forEach(n=>{$('wu').options[n].textContent=$('mu').options[n].textContent=$('ku').options[n].textContent=unitName(n)});
+ const mf=facOf(+$('mu').value),mv=num($('mval').value);
+ MP.forEach((id,n)=>{const x=$(id),f=facOf(n);
+  if(x.dataset.auto||x.value.trim()==='')x.value=mv>0&&mf>0&&f>0&&slotOk(n)?r2(mv/mf*f):'',x.dataset.auto='1';
+  $('ml'+n).textContent='প্রতি '+unitName(n)+' MRP';$('mrow'+n).style.display=slotOk(n)?'':'none'});
+ const kf=facOf(+$('ku').value),kv=$('kval');
+ if(kv.dataset.typed)$('k').value=kf>0&&kv.value.trim()!==''?r3(num(kv.value)*kf):'';
+ const base=num($('k').value);
+ $('kinfo').textContent=$('k').value===''?'':'মোট স্টক: '+[0,1,2].filter(n=>slotOk(n)&&facOf(n)>0).map(n=>bn(r3(base/facOf(n)))+' '+unitName(n)).join(' = ');
+}
+document.addEventListener('input',ev=>{
+ const t=ev.target;if(!$('mval'))return;
+ if(t.id=='mval')MP.forEach(id=>$(id).dataset.auto='1');
+ if(MP.includes(t.id))delete t.dataset.auto;
+ if(t.id=='kval')t.dataset.typed='1';
+ if(t.id=='ku'&&!$('kval').dataset.typed){const f=facOf(+t.value);if(f>0&&$('k').value!=='')$('kval').value=r3(num($('k').value)/f)}
+ if(/^(u1|u[23][nf]|mu|mval|mrp|u2m|u3m|ku|kval)$/.test(t.id))mrpStockSync();
+});
+/* অনলাইনে টাকার বোতাম */
+const amtTick=(a,on)=>`<label style="display:inline-block;margin:4px 12px 4px 0"><input type="checkbox" class="amt" value="${a}" ${on?'checked':''}> ${bn(a)} টাকা</label>`;
+const amtBox=e=>`<p style="margin:8px 0 0">অনলাইনে দেখাও</p><div id="amts">${[...new Set([5,10,15,20,...(e.amts||[])])].sort((a,b)=>a-b).map(a=>amtTick(a,(e.amts||[]).includes(a))).join('')}</div><div style="display:flex;gap:8px"><input id="camt" inputmode="decimal" placeholder="নিজের মতো টাকা"><button type="button" onclick="addAmt()">যোগ করুন</button></div>`;
+function addAmt(){
+ const a=r2(num($('camt').value));if(!(a>0))return say('টাকার অঙ্ক লিখুন।');
+ const old=[...document.querySelectorAll('.amt')].find(c=>+c.value==a);
+ if(old)old.checked=true;else $('amts').insertAdjacentHTML('beforeend',amtTick(a,true));
+ $('camt').value='';
+}
 /* বিল হলেই প্রিন্ট */
 const sellNoPrint=sell;
 sell=()=>{const old=new Set(D.sales);sellNoPrint();const x=D.sales.find(r=>!old.has(r));if(!x)return;x.qr=!!(D.qr||{}).on;numberBills();save();if(prc().auto)printBill(x.t)};

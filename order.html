@@ -136,14 +136,26 @@ async function load(){
   if(!d||!d.open)return $('info').textContent='এখন অনলাইন অর্ডার বন্ধ আছে।';
   $('shop').textContent=$('sname').textContent=d.shop||'অনলাইন দোকান';cur=isTk(d.cur)?'টাকা':d.cur;
   $('info').innerHTML=(d.lines||[]).map(esc).join('<br>');
-  paint(d.look||{});rows=d.products||[];delivery=!!d.delivery;$('self').hidden=!delivery;mode();
+  paint(d.look||{});rows=group(d.products||[]);delivery=!!d.delivery;$('self').hidden=!delivery;mode();
   if(!delivery)$('info').innerHTML+='<br><b>এখন ডেলিভারি বন্ধ। অর্ডার বুক করে দোকান থেকে নিয়ে যান।</b>';
-  $('list').innerHTML=rows.map((p,i)=>`<div class="r">${String(p.photo||'').startsWith('data:image/')?`<img data-i="${i}" src="${esc(p.photo)}" alt="${esc(p.name)}" onclick="view(${i})">`:`<button type="button" class="np" onclick="view(${i})" aria-label="${esc(p.name)} দেখুন">🛒</button>`}<span>${info(p)}<b id="t${i}" class="tk"></b></span><div class="in"><input id="q${i}" inputmode="decimal" placeholder="কতটা${p.unit?' '+esc(p.unit):''}" aria-label="${esc(p.name)} পরিমাণ" oninput="byQty(${i})">${p.byTk?`<input id="m${i}" inputmode="decimal" placeholder="কত ${esc(cur.trim())}${p.minTk>0?' (কমপক্ষে '+bn(p.minTk)+')':''}" aria-label="${esc(p.name)} কত টাকার" oninput="byMoney(${i})">`:''}</div></div>`).join('');
+  $('list').innerHTML=rows.map((p,i)=>`<div class="r">${String(p.photo||'').startsWith('data:image/')?`<img data-i="${i}" src="${esc(p.photo)}" alt="${esc(p.name)}" onclick="view(${i})">`:`<button type="button" class="np" onclick="view(${i})" aria-label="${esc(p.name)} দেখুন">🛒</button>`}<span><div id="n${i}">${info(p)}</div><b id="t${i}" class="tk"></b></span><div class="in">${p.units.length>1?`<select aria-label="${esc(p.name)} একক" style="width:100%;padding:8px;font:inherit" onchange="setUnit(${i},this.value)">${p.units.map((u,n)=>`<option value="${n}" ${u.k==p.k?'selected':''}>${esc(u.unit||'একক')} · ${esc(u.sym?cash(cur,bn(u.price)):bn(u.price))}</option>`).join('')}</select>`:''}<input id="q${i}" inputmode="decimal" placeholder="কতটা${p.unit?' '+esc(p.unit):''}" aria-label="${esc(p.name)} পরিমাণ" oninput="byQty(${i})">${p.byTk?`<input id="m${i}" inputmode="decimal" placeholder="কত ${esc(cur.trim())}${p.minTk>0?' (কমপক্ষে '+bn(p.minTk)+')':''}" aria-label="${esc(p.name)} কত টাকার" oninput="byMoney(${i})">${(p.amts||[]).filter(a=>a>=(p.minTk||0)).length?`<div style="display:flex;flex-wrap:wrap;gap:6px">${p.amts.filter(a=>a>=(p.minTk||0)).map(a=>`<button type="button" style="padding:8px 12px;font:inherit;border:1px solid #888;border-radius:8px;background:#fff;color:#222" onclick="quick(${i},${+a})">${esc(cash(cur,bn(a)))}</button>`).join('')}</div>`:''}`:''}</div></div>`).join('');
   $('form').hidden=$('find').hidden=!rows.length;dress(d.btn);sum();
   if(!rows.length)$('msg').textContent='এখনো কোনো পণ্য যোগ করা হয়নি।';
  }catch(e){$('info').textContent='দোকানের তথ্য আনা যায়নি। ইন্টারনেট দেখে আবার খুলুন।'}
 }
+function group(list){
+ const m=new Map();list.forEach(u=>{if(!m.has(u.id))m.set(u.id,[]);m.get(u.id).push(u)});
+ return[...m.values()].map(units=>{const first=units.find(u=>u.k==u.def)||units[0],pics=(units.find(u=>u.pics)||{}).pics;units.forEach(u=>u.pics=pics);return{...first,units}});
+}
+function setUnit(i,n){
+ const units=rows[i].units,p=rows[i]={...units[n],units};
+ $('n'+i).innerHTML=info(p);$('q'+i).value='';if($('m'+i))$('m'+i).value='';
+ $('q'+i).placeholder='কতটা'+(p.unit?' '+p.unit:'');$('pw').textContent='';
+ if(!$('pm').hidden)$('ptext').innerHTML=info(p)+(p.desc?'<p style="white-space:pre-wrap">'+esc(p.desc)+'</p>':'');
+ sum();
+}
 function byMoney(i){const a=num($('m'+i).value),p=rows[i];const low=a>0&&a<(p.minTk||0);$('pw').textContent=low?'কমপক্ষে '+bn(p.minTk)+' টাকার নিতে হবে।':'';$('q'+i).value=!low&&a>0&&p.price>0?+(a/p.price).toFixed(6):'';sum()}
+function quick(i,a){$('m'+i).value=a;byMoney(i)}
 function byQty(i){const m=$('m'+i),n=num($('q'+i).value);if(m)m.value=n>0?Math.round(n*rows[i].price*100)/100:'';sum()}
 let vq=null;
 const norm=s=>String(s??'').normalize('NFD').toLowerCase().replace(/য\u09bc/g,'y').replace(/[\u09bc\u0981]/g,'').replace(/ী/g,'ি').replace(/ূ/g,'ু').replace(/ঈ/g,'ই').replace(/ঊ/g,'উ').replace(/[ষশ]/g,'স').replace(/ণ/g,'ন').replace(/য/g,'জ').replace(/ড/g,'র').replace(/ং/g,'ঙ').replace(/ৎ/g,'ত').replace(/[।,.?!()\-]/g,' ').replace(/\s+/g,' ').trim();
