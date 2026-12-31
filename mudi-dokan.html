@@ -129,6 +129,9 @@ nav.hid .m:active{transform:translateY(4px);box-shadow:inset 0 3px 6px #00000055
 header{box-shadow:0 6px 0 #5e0c19,0 12px 18px #00000055;margin-bottom:8px}
 #ht{text-shadow:0 1px 0 #d8d8d8,0 2px 0 #b9b9b9,0 3px 0 #8c8c8c,0 6px 8px #0008}
 #han{box-shadow:0 5px 10px #00000060}
+/* "নতুন" বোতাম: সবুজ, সিলেক্ট হলে হালকা আকাশি */
+body button[data-nw]{--edge:#0f4a22;background:#1b7f3b!important;color:#fff!important;text-shadow:0 1px 2px #0007}
+body button[data-nw=on],body button[data-nw]:active{--edge:#4a9cc9;background:#a8e1ff!important;color:#06283d!important;text-shadow:none}
 </style>
 </head>
 <body>
@@ -205,11 +208,18 @@ due(){
  <button onclick="due(1)">বাকি যোগ করুন</button> <button class="p" onclick="due(-1)">টাকা জমা নিন</button>
  ${c.map(([n,a])=>`<div class="row"><span>${esc(n)}</span><b>${tk(a)}</b></div>`).join('')}`},
 report(){
- const t=D.sales.filter(s=>day(s.t)==day(Date.now()));
- const sum=k=>t.reduce((a,s)=>a+s[k],0);
- return `<h2>আজকের হিসাব</h2>${[['বিক্রি','total'],['নগদ পেয়েছেন','paid'],['আনুমানিক লাভ','profit']].map(([l,k])=>`<div class="row"><span>${l}</span><b>${tk(sum(k))}</b></div>`).join('')}
- <div class="row"><span>আজ পণ্য কিনেছেন</span><b>${tk((D.buys||[]).filter(x=>day(x.t)==day(Date.now())).reduce((a,x)=>a+x.n*x.price,0))}</b></div>
- ${t.some(x=>x.lines.some(l=>l.grade))?gradeReport(t):''}<h2>আজকের বিল</h2>${t.slice().reverse().map(s=>`<div class="row"><span>${esc(s.who||'নগদ ক্রেতা')}<small>${s.lines.map(l=>esc(l.name)+' × '+bn(l.n)).join(', ')}</small></span><b>${tk(s.total)}</b><button onclick="undo(${s.t})">বাতিল</button></div>`).join('')||'<small>আজ এখনো বিক্রি হয়নি।</small>'}
+ const[from,to]=repRange(),end=addDays(to,1),inR=x=>x.t>=from&&x.t<end;
+ const t=D.sales.filter(inR),one=from.getTime()==to.getTime(),bd=d=>d.toLocaleDateString('bn-BD');
+ const add=(a,fn)=>a.reduce((n,x)=>n+fn(x),0);
+ const rows=[['বিক্রি',add(t,x=>x.total)],['নগদ পেয়েছেন',add(t,x=>x.paid)],['বাকিতে বিক্রি',add(t,x=>x.total-x.paid)],['বাকি আদায়',add((D.custPay||[]).filter(inR),x=>x.amt)],['আনুমানিক লাভ',add(t,x=>x.profit||0)],['পণ্য কিনেছেন',add((D.buys||[]).filter(inR),x=>x.n*x.price)]];
+ const days={};t.forEach(x=>{const k=day(x.t),a=days[k]=days[k]||{t:x.t,n:0,total:0,profit:0};a.n++;a.total+=x.total;a.profit+=x.profit||0});
+ const date=(k,l,v)=>`<label class="row"><span>${l}</span><input type="date" value="${ymd(v)}" style="width:auto" onchange="repDate('${k}',this.value)"></label>`;
+ return `<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:10px">${[['day','আজ'],['week','সপ্তাহ'],['month','মাস'],['custom','কাস্টম']].map(([k,l])=>`<button class="${rmode==k?'p':''}" style="min-width:0;padding:12px 2px" onclick="repMode('${k}')">${l}</button>`).join('')}</div>
+ ${rmode=='custom'?date('from','কোন তারিখ থেকে',from)+date('to','কোন তারিখ পর্যন্ত',to):''}
+ <h2>${one?bd(from):bd(from)+' থেকে '+bd(to)} এর হিসাব</h2><small>মোট বিল ${bn(t.length)}টি</small>${rows.map(([l,v])=>`<div class="row"><span>${l}</span><b>${tk(v)}</b></div>`).join('')}
+ ${t.some(x=>x.lines.some(l=>l.grade))?gradeReport(t):''}
+ ${one?'':`<h2>দিন অনুযায়ী</h2>${Object.values(days).sort((a,b)=>b.t-a.t).map(a=>`<div class="row"><span>${bd(new Date(a.t))}<small>${bn(a.n)}টি বিল · লাভ ${tk(a.profit)}</small></span><b>${tk(a.total)}</b></div>`).join('')||'<small>এই সময়ে বিক্রি হয়নি।</small>'}`}
+ <h2>বিলের তালিকা</h2>${t.slice().sort((a,b)=>b.t-a.t).slice(0,200).map(s=>`<div class="row"><span>${esc(s.who||'নগদ ক্রেতা')}<small>${one?'':bd(new Date(s.t))+' · '}${s.lines.map(l=>esc(l.name)+' × '+bn(l.n)).join(', ')}</small></span><b>${tk(s.total)}</b><button onclick="undo(${s.t})">বাতিল</button></div>`).join('')||'<small>এই সময়ে কোনো বিক্রি হয়নি।</small>'}${t.length>200?'<small>শেষ ২০০টি বিল দেখানো হচ্ছে, উপরের হিসাবে সবগুলো ধরা আছে।</small>':''}
  <h2>ব্যাকআপ</h2><small>লেখাটি কপি করে নিরাপদ জায়গায় রাখুন। ফেরত আনতে এখানে পেস্ট করুন।</small><textarea id="bk" rows="3"></textarea><button onclick="backup()">ব্যাকআপ দেখান</button> <button onclick="restore()">ফেরত আনুন</button>`}
 };
 const NAMES={sell:'বিক্রি',stock:'পণ্য',buy:'কেনা',due:'বাকি',report:'হিসাব',order:'অর্ডার',people:'ক্রেতা',sup:'সরবরাহকারী'};
@@ -489,9 +499,23 @@ let draft=null,pics=[],picsFor,lastBill=0,pview='add',oview='view',odraft={},oca
 function oTab(v){oview=v;for(const k of['view','new','closed']){$('o_'+k).style.display=k==v?'':'none';$('ob_'+k).className=k==v?'p':''}say('');scrollTo(0,0)}
 function pTab(v){pview=v;for(const k of['add','list']){$('p_'+k).style.display=k==v?'':'none';$('pb_'+k).className=k==v?'p':''}say('');scrollTo(0,0)}
 const grades=()=>D.grades||['A গ্রেড','B গ্রেড','C গ্রেড'];
+// হিসাবের সময়: আজ, সপ্তাহ (শনিবার থেকে), মাস বা নিজের বেছে নেওয়া তারিখ
+let rmode='day',rfrom='',rto='';
+const addDays=(d,n)=>new Date(d.getFullYear(),d.getMonth(),d.getDate()+n);
+const ymd=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const fromYmd=v=>{const[y,m,d]=String(v).split('-').map(Number);return y&&m&&d?new Date(y,m-1,d):null};
+function repRange(){
+ const today=addDays(new Date(),0);
+ if(rmode=='week')return[addDays(today,-((today.getDay()+1)%7)),today];
+ if(rmode=='month')return[new Date(today.getFullYear(),today.getMonth(),1),today];
+ if(rmode=='custom'){const a=fromYmd(rfrom)||today,b=fromYmd(rto)||today;return a<=b?[a,b]:[b,a]}
+ return[today,today];
+}
+function repMode(m){if(m=='custom'&&!rfrom){const[a,b]=repRange();rfrom=ymd(a);rto=ymd(b)}rmode=m;say('');show()}
+function repDate(k,v){if(k=='from')rfrom=v;else rto=v;say('');show()}
 function gradeReport(t){
  const g={};t.forEach(x=>x.lines.forEach(l=>{if(l.price==null)return;const a=g[l.grade||'গ্রেড নেই']=g[l.grade||'গ্রেড নেই']||[0,0];a[0]+=l.price*l.n;a[1]+=l.gain||0}));
- return `<h2>গ্রেড অনুযায়ী (আজ)</h2>${Object.entries(g).map(([k,a])=>`<div class="row"><span>${esc(k)}<small>লাভ ${tk(a[1])}</small></span><b>${tk(a[0])}</b></div>`).join('')||'<small>আজ বিক্রি হয়নি।</small>'}`;
+ return `<h2>গ্রেড অনুযায়ী</h2>${Object.entries(g).map(([k,a])=>`<div class="row"><span>${esc(k)}<small>লাভ ${tk(a[1])}</small></span><b>${tk(a[0])}</b></div>`).join('')||'<small>বিক্রি হয়নি।</small>'}`;
 }
 const billBtns=t=>`<div><button onclick="printBill(${t})">🖨 প্রিন্ট</button> <button onclick="shareBill(${t})">হোয়াটসঅ্যাপে ছবি</button></div>`;
 const PR={method:'rawbt',width:384,font:'Hind Siliguri',shopSize:30,headSize:20,itemSize:22,totalSize:28,footSize:22,bold:false,gap:1.5,margin:8,feed:3,copies:1,dark:160,cut:false,auto:false,shop:'',top:'',foot:'ধন্যবাদ',addr:true,phone:true,date:true,who:true,mrp:true,paid:true,qr:'always',qrSize:240};
@@ -902,7 +926,7 @@ function unbuy(t){
 function due(sign){
  const n=$('cn').value.trim(),a=num($('ca').value);
  if(!n||a<=0)return say('নাম আর টাকা লিখুন।');
- D.cust[n]=(D.cust[n]||0)+sign*a;save();show();say('খাতায় লেখা হয়েছে।');
+ D.cust[n]=(D.cust[n]||0)+sign*a;if(sign<0)(D.custPay=D.custPay||[]).push({t:Date.now(),name:n,amt:a});save();show();say('খাতায় লেখা হয়েছে।');
 }
 function undo(t){
  if(!twice('u'+t))return;
@@ -1179,7 +1203,7 @@ sell=()=>{const old=new Set(D.sales);sellNoPrint();const x=D.sales.find(r=>!old.
 const DRAFT='mudi_draft';
 const allInputs=()=>[...document.querySelectorAll('#v input:not([type=file]),#v textarea,#v select')];
 function saveDraft(){
- const st={at:Date.now(),pv,oedit,okeep,ocart,oq,oview,odraft,pview,tab,bill,buyView,sub,edit,q,deco,cart,billWho,bcart,supWho,bpaid,split,pics,picsFor,draft,billing,bv,be,asc,lastBill,kept,y:scrollY,
+ const st={at:Date.now(),rmode,rfrom,rto,pv,oedit,okeep,ocart,oq,oview,odraft,pview,tab,bill,buyView,sub,edit,q,deco,cart,billWho,bcart,supWho,bpaid,split,pics,picsFor,draft,billing,bv,be,asc,lastBill,kept,y:scrollY,
   f:allInputs().map((e,n)=>({id:e.id,n,v:e.value,c:e.checked,auto:e.dataset.auto||'',typed:e.dataset.typed||''})),
   open:[...document.querySelectorAll('#v details')].map(d=>d.open),
   box:[...document.querySelectorAll('#v [id$="box"]')].map(b=>[b.id,b.style.display])};
@@ -1190,7 +1214,7 @@ function loadDraft(){
  if(!s||Date.now()-s.at>12*3600e3)return startDraft();
  try{
   ({tab,bill,buyView,sub,edit,q,deco,cart,billWho,bcart,supWho,bpaid,billing,bv,be,asc,lastBill,draft}=s);
-  pview=s.pview||'add';oview=s.oview||'view';ocart=s.ocart||{};pv=s.pv||pv;oedit=s.oedit||0;okeep=s.okeep||{};oq=s.oq||'';odraft=s.odraft||{};Object.assign(split,s.split);Object.assign(kept,s.kept||{});
+  pview=s.pview||'add';oview=s.oview||'view';ocart=s.ocart||{};pv=s.pv||pv;rmode=s.rmode||'day';rfrom=s.rfrom||'';rto=s.rto||'';oedit=s.oedit||0;okeep=s.okeep||{};oq=s.oq||'';odraft=s.odraft||{};Object.assign(split,s.split);Object.assign(kept,s.kept||{});
   if(s.pics){pics=s.pics;picsFor=s.picsFor}
   show();
  }catch(e){localStorage.removeItem(DRAFT);return startDraft()}
@@ -1215,6 +1239,11 @@ function startDraft(){
  document.addEventListener('visibilitychange',()=>{if(document.hidden)saveDraft()});
 }
 loadDraft();
+</script>
+<script>
+// লেখায় "নতুন" আছে এমন বোতাম চিহ্নিত করা (পণ্যের "নতুন দাম" বোতাম বাদে)
+(()=>{const mark=()=>document.querySelectorAll('button').forEach(b=>{const t=b.textContent;if(t.includes('নতুন')&&!t.includes('নতুন দাম')&&!b.closest('nav'))b.setAttribute('data-nw',b.classList.contains('p')&&/^(ob|pb|people_b|sup_b)_/.test(b.id)?'on':'');else b.removeAttribute('data-nw')});
+new MutationObserver(mark).observe(document.body,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:['class']});mark()})();
 </script>
 </body>
 </html>
