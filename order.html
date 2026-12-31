@@ -272,14 +272,14 @@ const SND={ক:'k',খ:'k',গ:'g',ঘ:'g',চ:'c',ছ:'c',জ:'j',ঝ:'j',ট:'
 function sound(s){s=s.normalize('NFD').toLowerCase();
  s=/[a-xz]/.test(s)?s.replace(/ph/g,'f').replace(/ch/g,'C').replace(/sh/g,'s').replace(/([bdgkt])h/g,'$1').replace(/c(?=[eiy])/g,'s').replace(/[cq]/g,'k').replace(/C/g,'c').replace(/z/g,'j').replace(/v/g,'b').replace(/x/g,'ks').replace(/[^bcdfghjklmnprst]/g,''):[...s.replace(/[ডঢ]\u09bc/g,'র')].map(c=>SND[c]||'').join('');
  return s.replace(/d/g,'r').replace(/(.)\1+/g,'$1')}
-const split=s=>s.replace(/(\d)(?=[^\d ])/g,'$1 ').replace(/([^\d ])(?=\d)/g,'$1 ');
+const gapNum=s=>s.replace(/(\d)(?=[^\d ])/g,'$1 ').replace(/([^\d ])(?=\d)/g,'$1 ');
 function near(names,said){
- const all=split(toNum(norm(said))).split(' '),kept=all.filter(w=>!FILL.has(w)&&!/^\d+$/.test(w)),w=kept.length?kept:all,q=w.join(' ');
+ const all=gapNum(toNum(norm(said))).split(' '),kept=all.filter(w=>!FILL.has(w)&&!/^\d+$/.test(w)),w=kept.length?kept:all,q=w.join(' ');
  if(!q)return false;
- const nums=all.filter(x=>/^\d{2,}$/.test(x)),have=names.map(n=>split(norm(n))).join(' ').match(/\d{2,}/g);
+ const nums=all.filter(x=>/^\d{2,}$/.test(x)),have=names.map(n=>gapNum(norm(n))).join(' ').match(/\d{2,}/g);
  if(nums.length&&have&&!nums.some(n=>have.includes(n)))return false;
  const latin=x=>/[a-xz]/.test(x),same=(x,y)=>y.startsWith(x)||(x.length>3&&dist(x,y)<=(x.length>5?2:1))||(latin(x)!==latin(y)&&sound(x).length>1&&sound(x)===sound(y));
- const list=names.map(n=>split(norm(n))).filter(Boolean),t=list.join(' ').split(' ');
+ const list=names.map(n=>gapNum(norm(n))).filter(Boolean),t=list.join(' ').split(' ');
  return list.some(m=>m.replace(/ /g,'').includes(q.replace(/ /g,'')))||w.every(x=>t.some(y=>same(x,y)));
 }
 let mic=null;
