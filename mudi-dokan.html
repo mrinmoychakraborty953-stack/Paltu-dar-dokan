@@ -314,15 +314,22 @@ V.sell=()=>{
 function openBill(v){if(v=='new'&&!Object.keys(cart).length){billing=0;billWho=null;q=''}bill=v;armed='';say('');show()}
 V.order=()=>{
  const o=(D.orders||[]).slice().reverse().sort((a,b)=>!!a.done-!!b.done);
- return `<h2>নতুন অর্ডার</h2><input id="on" placeholder="ক্রেতার নাম"><input id="op" type="tel" placeholder="মোবাইল নম্বর (না দিলেও চলে)"><textarea id="oi" rows="3" placeholder="কী কী লাগবে (যেমন: চাল ৫ কেজি, ডাল ১ কেজি)"></textarea><input id="oa" inputmode="decimal" placeholder="আনুমানিক টাকা (না দিলেও চলে)">
- <button class="p" style="width:100%" onclick="addOrder()">অর্ডার সেভ করুন</button>
- <h2>অর্ডারের তালিকা</h2>${o.map(x=>`<div class="row"><span>${esc(x.name)} ${esc(x.phone)}${isBooking(x)?`<small><b style="color:#a3172b">📦 বুকিং পণ্য${x.packed?' · প্যাক হয়েছে':' · প্যাক করতে হবে'}</b></small>`:''}<small style="white-space:pre-line">${esc(x.items)}</small><small>${new Date(x.t).toLocaleDateString('bn-BD')}${x.amt?' · '+tk(x.amt):''} · ${x.reply=='no'?'বাতিল করা হয়েছে':x.done?(isBooking(x)?'নিয়ে গেছেন':'ডেলিভারি হয়েছে'):'বাকি আছে'}</small>${x.reply=='ok'?'<small><b style="color:#1b7f3b">✅ অনুরোধ গ্রহণ করা হয়েছে</b></small>':''}${x.key&&!x.reply&&!x.done?`<span style="display:flex;gap:8px;margin-top:6px"><button style="flex:1;background:#1b7f3b;color:#fff" onclick="replyOrder(${x.t},'ok')">✅ গ্রহণ করুন</button><button style="flex:1;background:#c62828;color:#fff" onclick="replyOrder(${x.t},'no')">❌ বাতিল করুন</button></span>`:''}</span>${x.reply=='no'?'':`${x.lines&&x.lines.length&&!x.done?`<button class="p" onclick="billOrder(${x.t})">বিল করুন</button>`:''}${(isBooking(x)||x.key)&&!x.done?`<button onclick="packOrder(${x.t})">${x.packed?'প্যাক ফেরান':'📦 প্যাকিং সম্পূর্ণ'}</button>`:''}<button onclick="doneOrder(${x.t})">${x.done?'ফেরান':isBooking(x)?'নিয়ে গেছেন':'দেওয়া হয়েছে'}</button>`}<button onclick="dropOrder(${x.t})" aria-label="মুছুন">✕</button></div>`).join('')||'<small>এখনো কোনো অর্ডার নেই।</small>'}`;
+ const open=o.filter(x=>!x.done),shut=o.filter(x=>x.done),card=x=>`<div class="row"><span>${esc(x.name)} ${esc(x.phone)}${isBooking(x)?`<small><b style="color:#a3172b">📦 বুকিং পণ্য${x.packed?' · প্যাক হয়েছে':' · প্যাক করতে হবে'}</b></small>`:''}<small style="white-space:pre-line">${esc(x.items)}</small><small>${new Date(x.t).toLocaleDateString('bn-BD')}${x.amt?' · '+tk(x.amt):''} · ${x.reply=='no'?'বাতিল করা হয়েছে':x.done?(isBooking(x)?'নিয়ে গেছেন':'ডেলিভারি হয়েছে'):'বাকি আছে'}</small>${x.reply=='ok'?'<small><b style="color:#1b7f3b">✅ অনুরোধ গ্রহণ করা হয়েছে</b></small>':''}${x.key&&!x.reply&&!x.done?`<span style="display:flex;gap:8px;margin-top:6px"><button style="flex:1;background:#1b7f3b;color:#fff" onclick="replyOrder(${x.t},'ok')">✅ গ্রহণ করুন</button><button style="flex:1;background:#c62828;color:#fff" onclick="replyOrder(${x.t},'no')">❌ বাতিল করুন</button></span>`:''}</span>${x.reply=='no'?'':`${x.lines&&x.lines.length&&!x.done?`<button class="p" onclick="billOrder(${x.t})">বিল করুন</button>`:''}${(isBooking(x)||x.key)&&!x.done?`<button onclick="packOrder(${x.t})">${x.packed?'প্যাক ফেরান':'📦 প্যাকিং সম্পূর্ণ'}</button>`:''}<button onclick="doneOrder(${x.t})">${x.done?'ফেরান':isBooking(x)?'নিয়ে গেছেন':'দেওয়া হয়েছে'}</button>`}<button onclick="dropOrder(${x.t})" aria-label="মুছুন">✕</button></div>`;
+ const list=(l,none)=>l.map(card).join('')||`<small>${none}</small>`;
+ const tb=(k,l)=>`<button id="ob_${k}" class="${oview==k?'p':''}" style="flex:1;min-width:0;padding:12px 4px" onclick="oTab('${k}')">${l}</button>`;
+ const box=(k,h)=>`<div id="o_${k}" style="${oview==k?'':'display:none'}">${h}</div>`;
+ const val=k=>`id="${k}" value="${esc(odraft[k]||'')}" oninput="odraft.${k}=this.value"`;
+ return `<div style="display:flex;gap:8px;margin-bottom:10px">${tb('view','📋 অর্ডার দেখুন ('+bn(open.length)+')')}${tb('new','➕ নতুন অর্ডার নিন')}${tb('closed','✅ ক্লোজিং অর্ডার দেখুন ('+bn(shut.length)+')')}</div>
+ ${box('view',`<h2>চলমান অর্ডার</h2>${list(open,'এখন কোনো চলমান অর্ডার নেই।')}`)}
+ ${box('new',`<h2>নতুন অর্ডার</h2><input ${val('on')} placeholder="ক্রেতার নাম"><input type="tel" ${val('op')} placeholder="মোবাইল নম্বর (না দিলেও চলে)"><textarea id="oi" rows="3" oninput="odraft.oi=this.value" placeholder="কী কী লাগবে (যেমন: চাল ৫ কেজি, ডাল ১ কেজি)">${esc(odraft.oi||'')}</textarea><input inputmode="decimal" ${val('oa')} placeholder="আনুমানিক টাকা (না দিলেও চলে)">
+ <button class="p" style="width:100%" onclick="addOrder()">অর্ডার সেভ করুন</button>`)}
+ ${box('closed',`<h2>ক্লোজিং অর্ডার</h2>${list(shut,'এখনো কোনো অর্ডার ক্লোজ হয়নি।')}`)}`;
 };
 function addOrder(){
  const name=$('on').value.trim(),items=$('oi').value.trim();
  if(!name||!items)return say('ক্রেতার নাম আর কী লাগবে লিখুন।');
  (D.orders=D.orders||[]).push({t:Date.now(),name,phone:$('op').value.trim(),items,amt:num($('oa').value)});
- save();show();say('অর্ডার সেভ হয়েছে।');
+ odraft={};oview='view';save();show();say('অর্ডার সেভ হয়েছে।');
 }
 const isBooking=x=>String(x.items).includes('দোকান থেকে নেবেন');
 function tellBuyer(x,r){D.replies=D.replies||{};D.replies[x.key]=r;for(const k of Object.keys(D.replies).slice(0,-200))delete D.replies[k]}
@@ -409,7 +416,8 @@ function pageSet(){
  const pick=(k,l,o,d)=>`<label class="row"><span>${l}</span><select onchange="setPg('${k}',this.value)">${o.map(([v,x])=>`<option value="${v}" ${v==(p[k]||d)?'selected':''}>${x}</option>`).join('')}</select></label>`;
  return `<button onclick="sub=false;show()">ফিরে যান</button><h2>পেজ সেটিং</h2>${color('bg','পেজের রং')}${color('card','বক্স ও বোতামের রং')}${color('ink','লেখার রং')}${pick('font','লেখার স্টাইল',FONTS,'Hind Siliguri')}${pick('fs','লেখার সাইজ',[14,16,18,20,22].map(v=>[v,bn(v)]),16)}<button onclick="setPg()">আগের মতো করুন</button>`;
 }
-let draft=null,pics=[],picsFor,lastBill=0,pview='add';
+let draft=null,pics=[],picsFor,lastBill=0,pview='add',oview='view',odraft={};
+function oTab(v){oview=v;for(const k of['view','new','closed']){$('o_'+k).style.display=k==v?'':'none';$('ob_'+k).className=k==v?'p':''}say('');scrollTo(0,0)}
 function pTab(v){pview=v;for(const k of['add','list']){$('p_'+k).style.display=k==v?'':'none';$('pb_'+k).className=k==v?'p':''}say('');scrollTo(0,0)}
 const grades=()=>D.grades||['A গ্রেড','B গ্রেড','C গ্রেড'];
 function gradeReport(t){
@@ -753,7 +761,7 @@ function show(){
  const nv=$('nav'),on=nv.querySelector('button.on');nv.scrollLeft=keepX;
  if(on){const a=on.offsetLeft,z=a+on.offsetWidth;if(a<nv.scrollLeft)nv.scrollLeft=a;else if(z>nv.scrollLeft+nv.clientWidth)nv.scrollLeft=z-nv.clientWidth}
 }
-function go(k){bill='';buyView='';tab=k;sub=false;edit=null;armed='';say('');show()}
+function go(k){oview='view';bill='';buyView='';tab=k;sub=false;edit=null;armed='';say('');show()}
 function keepForm(){const w=$('who').value,p=$('paid').value;show();$('who').value=w;$('paid').value=p}
 function add(id){cart[id]=(cart[id]||0)+1;say('');keepForm()}
 function qty(id,v){const n=num(v);if(n>0)cart[id]=n;else delete cart[id];keepForm()}
@@ -1102,7 +1110,7 @@ sell=()=>{const old=new Set(D.sales);sellNoPrint();const x=D.sales.find(r=>!old.
 const DRAFT='mudi_draft';
 const allInputs=()=>[...document.querySelectorAll('#v input:not([type=file]),#v textarea,#v select')];
 function saveDraft(){
- const st={at:Date.now(),pview,tab,bill,buyView,sub,edit,q,deco,cart,billWho,bcart,supWho,bpaid,split,pics,picsFor,draft,billing,bv,be,asc,lastBill,kept,y:scrollY,
+ const st={at:Date.now(),oview,odraft,pview,tab,bill,buyView,sub,edit,q,deco,cart,billWho,bcart,supWho,bpaid,split,pics,picsFor,draft,billing,bv,be,asc,lastBill,kept,y:scrollY,
   f:allInputs().map((e,n)=>({id:e.id,n,v:e.value,c:e.checked,auto:e.dataset.auto||'',typed:e.dataset.typed||''})),
   open:[...document.querySelectorAll('#v details')].map(d=>d.open),
   box:[...document.querySelectorAll('#v [id$="box"]')].map(b=>[b.id,b.style.display])};
@@ -1113,7 +1121,7 @@ function loadDraft(){
  if(!s||Date.now()-s.at>12*3600e3)return startDraft();
  try{
   ({tab,bill,buyView,sub,edit,q,deco,cart,billWho,bcart,supWho,bpaid,billing,bv,be,asc,lastBill,draft}=s);
-  pview=s.pview||'add';Object.assign(split,s.split);Object.assign(kept,s.kept||{});
+  pview=s.pview||'add';oview=s.oview||'view';odraft=s.odraft||{};Object.assign(split,s.split);Object.assign(kept,s.kept||{});
   if(s.pics){pics=s.pics;picsFor=s.picsFor}
   show();
  }catch(e){localStorage.removeItem(DRAFT);return startDraft()}
