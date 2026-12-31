@@ -1285,5 +1285,21 @@ loadDraft();
 (()=>{const mark=()=>document.querySelectorAll('button').forEach(b=>{const t=b.textContent;if(t.includes('নতুন')&&!t.includes('নতুন দাম')&&!b.closest('nav'))b.setAttribute('data-nw',b.classList.contains('p')&&/^(ob|pb|people_b|sup_b)_/.test(b.id)?'on':'');else b.removeAttribute('data-nw')});
 new MutationObserver(mark).observe(document.body,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:['class']});mark()})();
 </script>
+<script>
+// মেনু খোলার পর ট্যাবে ৩ সেকেন্ড টাচ বা স্ক্রোল না হলে নিজে বন্ধ হয়
+let navTimer=0;
+function navWait(){
+ clearTimeout(navTimer);
+ navTimer=setTimeout(()=>{
+  const n=$('nav'),m=n.querySelector('.m');
+  if(!m||!n.classList.contains('hid')||n.classList.contains('mini'))return;
+  if(navBusy)return navWait();
+  toggleNav(m);
+ },3000);
+}
+for(const e of['touchstart','touchmove','touchend','pointerdown','pointerup','wheel'])$('nav').addEventListener(e,navWait,{passive:true});
+$('nav').addEventListener('click',navWait);
+navWait();
+</script>
 </body>
 </html>
