@@ -33,6 +33,8 @@ nav .on{color:var(--red);box-shadow:inset 0 3px var(--red)}
 .sw.on{background:#1b7f3a;border-color:#1b7f3a;color:#fff}
 details{padding:6px 0 10px}summary{cursor:pointer;font-weight:600;color:var(--red)}
 details input[type=color]{height:40px;padding:2px}
+nav button{position:relative}.bd{position:absolute;top:2px;right:2px;min-width:22px;height:22px;line-height:22px;padding:0 5px;box-sizing:border-box;border-radius:11px;background:#e11d1d;color:#fff;font-size:13px;font-style:normal;font-weight:700;text-align:center;pointer-events:none}
+nav button.new{transform-origin:right bottom;animation:newpop .9s ease-in-out infinite}@keyframes newpop{50%{transform:scale(1.14)}}
 nav .m{display:none}nav.hid .m{display:block;flex:0 0 auto;padding:10px 14px;white-space:nowrap}
 nav.mini button:not(.m){display:none}
 nav.mini{left:auto;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));padding:0;border:1px solid var(--line);border-radius:24px;overflow:hidden}
@@ -270,7 +272,7 @@ V.order=()=>{
  const o=(D.orders||[]).slice().reverse().sort((a,b)=>!!a.done-!!b.done);
  return `<h2>নতুন অর্ডার</h2><input id="on" placeholder="ক্রেতার নাম"><input id="op" type="tel" placeholder="মোবাইল নম্বর (না দিলেও চলে)"><textarea id="oi" rows="3" placeholder="কী কী লাগবে (যেমন: চাল ৫ কেজি, ডাল ১ কেজি)"></textarea><input id="oa" inputmode="decimal" placeholder="আনুমানিক টাকা (না দিলেও চলে)">
  <button class="p" style="width:100%" onclick="addOrder()">অর্ডার সেভ করুন</button>
- <h2>অর্ডারের তালিকা</h2>${o.map(x=>`<div class="row"><span>${esc(x.name)} ${esc(x.phone)}${isBooking(x)?`<small><b style="color:#a3172b">📦 বুকিং পণ্য${x.packed?' · প্যাক হয়েছে':' · প্যাক করতে হবে'}</b></small>`:''}<small style="white-space:pre-line">${esc(x.items)}</small><small>${new Date(x.t).toLocaleDateString('bn-BD')}${x.amt?' · '+tk(x.amt):''} · ${x.done?(isBooking(x)?'নিয়ে গেছেন':'ডেলিভারি হয়েছে'):'বাকি আছে'}</small></span>${x.lines&&x.lines.length&&!x.done?`<button class="p" onclick="billOrder(${x.t})">বিল করুন</button>`:''}${isBooking(x)&&!x.done?`<button onclick="packOrder(${x.t})">${x.packed?'প্যাক ফেরান':'প্যাক হয়েছে'}</button>`:''}<button onclick="doneOrder(${x.t})">${x.done?'ফেরান':isBooking(x)?'নিয়ে গেছেন':'দেওয়া হয়েছে'}</button><button onclick="dropOrder(${x.t})" aria-label="মুছুন">✕</button></div>`).join('')||'<small>এখনো কোনো অর্ডার নেই।</small>'}`;
+ <h2>অর্ডারের তালিকা</h2>${o.map(x=>`<div class="row"><span>${esc(x.name)} ${esc(x.phone)}${isBooking(x)?`<small><b style="color:#a3172b">📦 বুকিং পণ্য${x.packed?' · প্যাক হয়েছে':' · প্যাক করতে হবে'}</b></small>`:''}<small style="white-space:pre-line">${esc(x.items)}</small><small>${new Date(x.t).toLocaleDateString('bn-BD')}${x.amt?' · '+tk(x.amt):''} · ${x.reply=='no'?'বাতিল করা হয়েছে':x.done?(isBooking(x)?'নিয়ে গেছেন':'ডেলিভারি হয়েছে'):'বাকি আছে'}</small>${x.reply=='ok'?'<small><b style="color:#1b7f3b">✅ অনুরোধ গ্রহণ করা হয়েছে</b></small>':''}${x.key&&!x.reply&&!x.done?`<span style="display:flex;gap:8px;margin-top:6px"><button style="flex:1;background:#1b7f3b;color:#fff" onclick="replyOrder(${x.t},'ok')">✅ গ্রহণ করুন</button><button style="flex:1;background:#c62828;color:#fff" onclick="replyOrder(${x.t},'no')">❌ বাতিল করুন</button></span>`:''}</span>${x.reply=='no'?'':`${x.lines&&x.lines.length&&!x.done?`<button class="p" onclick="billOrder(${x.t})">বিল করুন</button>`:''}${(isBooking(x)||x.key)&&!x.done?`<button onclick="packOrder(${x.t})">${x.packed?'প্যাক ফেরান':'📦 প্যাকিং সম্পূর্ণ'}</button>`:''}<button onclick="doneOrder(${x.t})">${x.done?'ফেরান':isBooking(x)?'নিয়ে গেছেন':'দেওয়া হয়েছে'}</button>`}<button onclick="dropOrder(${x.t})" aria-label="মুছুন">✕</button></div>`).join('')||'<small>এখনো কোনো অর্ডার নেই।</small>'}`;
 };
 function addOrder(){
  const name=$('on').value.trim(),items=$('oi').value.trim();
@@ -279,7 +281,22 @@ function addOrder(){
  save();show();say('অর্ডার সেভ হয়েছে।');
 }
 const isBooking=x=>String(x.items).includes('দোকান থেকে নেবেন');
-function packOrder(t){const x=D.orders.find(o=>o.t==t);x.packed=!x.packed;save();show();say(x.packed?'প্যাক হয়েছে বলে দাগ দেওয়া হলো।':'প্যাকের দাগ তুলে দেওয়া হলো।')}
+function tellBuyer(x,r){D.replies=D.replies||{};D.replies[x.key]=r;for(const k of Object.keys(D.replies).slice(0,-200))delete D.replies[k]}
+function packOrder(t){
+ const x=D.orders.find(o=>o.t==t);x.packed=!x.packed;
+ if(x.key){x.reply='ok';tellBuyer(x,x.packed?'packed':'ok')}
+ save();show();say(x.packed?(x.key?(auth()?'প্যাকিং সম্পূর্ণ। ক্রেতাকে জানানো হচ্ছে।':'সেভ হয়েছে, কিন্তু অনলাইন সংযোগ নেই।'):'প্যাক হয়েছে বলে দাগ দেওয়া হলো।'):'প্যাকের দাগ তুলে দেওয়া হলো।');
+ if(x.key)sync();
+}
+function replyOrder(t,r){
+ const x=D.orders.find(o=>o.t==t);if(!x||!x.key)return;
+ if(r=='no'&&!twice('r'+t))return;
+ x.reply=r;if(r=='no')x.done=true;
+ tellBuyer(x,r);
+ save();show();say(r=='ok'?'অনুরোধ গ্রহণ করা হলো। ক্রেতাকে জানানো হচ্ছে।':'অনুরোধ বাতিল করা হলো। ক্রেতাকে জানানো হচ্ছে।');
+ if(!auth())return say('সেভ হয়েছে, কিন্তু অনলাইন সংযোগ নেই। সংযোগ করলে ক্রেতা জানবেন।');
+ sync();
+}
 function doneOrder(t){const x=D.orders.find(o=>o.t==t);x.done=!x.done;save();show();say('অর্ডার আপডেট হয়েছে।')}
 function dropOrder(t){if(!twice('o'+t))return;D.orders=D.orders.filter(o=>o.t!=t);save();show();say('অর্ডার মুছে ফেলা হয়েছে।')}
 let sub=false;
@@ -477,7 +494,7 @@ async function publish(){
  const o=D.online;
  const products=D.items.filter(i=>i.stock>0).flatMap(i=>[{n:i.unit,f:1,price:i.price,mrp:i.mrp},...(i.alt||[])].map((u,k)=>({id:i.id,k,def:i.wu||0,...webShow(i),f:u.f,name:i.name,company:i.company||'',aka:i.aka||'',desc:i.desc||'',byTk:!!i.byTk,amts:i.amts||[],minTk:i.minTk||0,...(k?{}:{pics:(i.photos||[]).filter(Boolean)}),unit:u.n||'',price:u.price,mrp:u.mrp||0,sym:i.curOn!==false,photo:(i.photos||[]).find(Boolean)||''})).filter(u=>u.f<=i.stock));
  const skip=['wa',...(o.delivery?[]:['area','fee','time'])];
- const body=JSON.stringify({open:!!o.open,delivery:!!o.delivery,shop:(D.acc||{}).shop||'',look:D.web||{},btn:D.btn||{},phone:(D.acc||{}).phone||'',addr:(D.acc||{}).addr||'',cur:isTk(D.cur)?'টাকা':D.cur,lines:ONLINE.filter(([k])=>!skip.includes(k)&&o[k]).map(([k,l])=>l.split(' (')[0]+': '+o[k]),products});
+ const body=JSON.stringify({open:!!o.open,delivery:!!o.delivery,shop:(D.acc||{}).shop||'',look:D.web||{},btn:D.btn||{},phone:(D.acc||{}).phone||'',addr:(D.acc||{}).addr||'',cur:isTk(D.cur)?'টাকা':D.cur,replies:D.replies||{},lines:ONLINE.filter(([k])=>!skip.includes(k)&&o[k]).map(([k,l])=>l.split(' (')[0]+': '+o[k]),products});
  if(body==lastSent)return;
  await api('/shop/info',await token(),{method:'PUT',body});lastSent=body;
 }
@@ -495,11 +512,23 @@ async function pull(){
  }
  return added;
 }
+let AC=null,ringDue=false;
+const audio=()=>AC=AC||new(window.AudioContext||window.webkitAudioContext)();
+function beep(){ringDue=false;[0,.3,.6].forEach((d,n)=>{const o=AC.createOscillator(),g=AC.createGain(),t=AC.currentTime+d;o.frequency.value=n==1?1175:880;g.gain.setValueAtTime(.5,t);g.gain.exponentialRampToValueAtTime(.001,t+.25);o.connect(g);g.connect(AC.destination);o.start(t);o.stop(t+.26)});if(navigator.vibrate)navigator.vibrate([200,100,200])}
+function ring(){try{ringDue=true;audio();if(AC.state=='running')beep();else AC.resume().then(()=>{if(ringDue&&AC.state=='running')beep()}).catch(()=>{})}catch(e){}}
+if(typeof window.addEventListener=='function')addEventListener('pointerdown',()=>{try{if(audio().state!='running')AC.resume().then(()=>{if(ringDue)beep()}).catch(()=>{})}catch(e){}});
+const waiting=()=>(D.orders||[]).filter(o=>o.key&&!o.reply&&!o.done&&!o.packed).length;
+function badge(){
+ const nv=$('nav');if(!nv||!nv.querySelectorAll)return;
+ nv.querySelectorAll('.bd').forEach(e=>e.remove());nv.querySelectorAll('.new').forEach(e=>e.classList.remove('new'));
+ const n=waiting();if(!n)return;
+ for(const b of nv.querySelectorAll('button'))if(b.getAttribute('onclick')=="go('order')"||(b.classList.contains('m')&&nv.classList.contains('mini'))){b.classList.add('new');b.insertAdjacentHTML('beforeend','<i class="bd">'+bn(n)+'</i>')}
+}
 async function sync(){
  if(busy||!auth()||!(D.online||{}).db)return;busy=true;
  try{
   await publish();const added=await pull();
-  if(added){if(tab=='order'&&!/INPUT|TEXTAREA/.test(document.activeElement?.tagName))show();say(bn(added)+'টি নতুন অনলাইন অর্ডার এসেছে।')}
+  if(added){if(tab=='order'&&!/INPUT|TEXTAREA/.test(document.activeElement?.tagName))show();say(bn(added)+'টি নতুন অনলাইন অর্ডার এসেছে।');badge();ring()}
  }catch(e){say(typeof e=='string'?e:'অনলাইনে সংযোগ হচ্ছে না।')}
  busy=false;
 }
@@ -583,7 +612,7 @@ function menuBtn(){
  const m=D.menu||{},t=m.text??'মেনু';
  return `<button class="m" style="${esc((m.c?'color:'+m.c+';':'')+(m.bg?'background:'+m.bg:''))}" onclick="$('nav').classList.toggle('mini');paint(this)">${logo()||'☰'} ${esc(t)}</button>`;
 }
-function paint(b){const m=D.menu||{},open=!$('nav').classList.contains('mini');b.style.color=(open&&m.sel)||m.c||''}
+function paint(b){const m=D.menu||{},open=!$('nav').classList.contains('mini');b.style.color=(open&&m.sel)||m.c||'';badge()}
 function menuSet(){
  const m=D.menu||{};
  const color=(k,l,d)=>`<label class="row"><span>${l}</span><input type="color" value="${esc(m[k]||d)}" onchange="setMenu('${k}',this.value)"></label>`;
@@ -624,6 +653,7 @@ function show(){
  $('v').innerHTML=V[tab]();if((tab=='sell'||tab=='buy')&&$('list'))list();if(tab=='stock')markAuto();
  const keepX=$('nav').scrollLeft;
  $('nav').innerHTML=[...tabs().filter(t=>!t.off).map(t=>[t.k,esc(t.name)]),['set','সেটিং']].map(([k,l])=>`<button class="${k==tab?'on':''}" style="${look(k)}" onclick="go('${k}')">${(i=>i?i+'<br>':'')(tabImg(tabs().find(t=>t.k==k)))}${l}</button>`).join('')+menuBtn();
+ setTimeout(badge);
  const at=spot(tab),mini=!!D.mini&&at!='off';
  const s=side(),dir=D.dir=='row'||D.dir=='col'?D.dir:(s=='left'||s=='right'?'col':'row');
  $('nav').className='s-'+s+' d-'+dir+(mini?' hid mini':'')+(mini&&at?' p-'+at:'')+(D.shape=='round'?' sh-round':D.shape=='square'?' sh-square':'')+(D.clear?' clear':'');fit();
@@ -722,7 +752,8 @@ tab=(tabs().find(t=>!t.off)||{k:'set'}).k;show();
 $('simg').src=HAN;$('sname').textContent=(D.acc||{}).shop||'মুদি দোকানের খাতা';
 function closeSplash(){const s=$('splash');if(!s)return;s.classList.add('out');setTimeout(()=>s.remove(),400)}
 setTimeout(closeSplash,5850);
-later();if(typeof setInterval=='function'&&typeof window.addEventListener=='function')setInterval(sync,60000);
+later();if(typeof setInterval=='function'&&typeof window.addEventListener=='function')setInterval(sync,15000);
+if(typeof document.addEventListener=='function')document.addEventListener('visibilitychange',()=>{if(!document.hidden)sync()});
 addEventListener('scroll',()=>{const b=document.querySelector('.sbar');if(!b)return;const n=document.querySelector('nav.s-top:not(.mini)'),r=n&&n.getBoundingClientRect();b.style.top=(r&&r.top<5?r.bottom:0)+'px'},{passive:true});
 /* বিলের QR */
 const qrCfg=()=>D.qr||{};
