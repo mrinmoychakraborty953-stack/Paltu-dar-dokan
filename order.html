@@ -69,6 +69,7 @@ body.cv:not(.rq){padding-right:72px}
 <form id="rs" hidden onsubmit="findNo(event)" style="display:flex;gap:6px"><input id="rno" type="tel" placeholder="মোবাইল নম্বর দিয়ে খুঁজুন" aria-label="মোবাইল নম্বর" style="flex:1;min-width:0;margin:0"><button style="width:auto;margin:0">খুঁজুন</button></form><div id="reqs" hidden></div>
 <p id="info">লোড হচ্ছে…</p>
 <div id="find" hidden><input id="sq" type="search" placeholder="পণ্য খুঁজুন" aria-label="পণ্য খুঁজুন" oninput="filter()"><button type="button" onclick="voice()" aria-label="ভয়েস সার্চ">🎤</button></div>
+<div id="cats"></div>
 <div id="list"></div>
 <form id="form" hidden>
 <label id="self" style="display:block;margin-top:8px" hidden><input type="checkbox" id="pickup" style="width:auto" onchange="mode()"> দোকান থেকে নিজে নেব</label>
@@ -141,7 +142,7 @@ function dress(x){
 }
 function gather(){
  if(!only&&block())return;
- only=!only;$('sq').value='';
+ only=!only;$('sq').value='';oc='';catBar();
  rows.forEach((p,i)=>$('q'+i).closest('.r').hidden=only&&!(num($('q'+i).value)>0));
  update();
  $('msg').textContent='';if(only)$('cart').scrollIntoView({behavior:'smooth'});
@@ -213,7 +214,7 @@ async function load(){
   paint(d.look||{});rows=group(d.products||[]);delivery=!!d.delivery;$('self').hidden=!delivery;mode();
   if(!delivery)$('info').innerHTML+='<br><b>এখন ডেলিভারি বন্ধ। অর্ডার বুক করে দোকান থেকে নিয়ে যান।</b>';
   $('list').innerHTML=rows.map((p,i)=>`<div class="r">${String(p.photo||'').startsWith('data:image/')?`<img data-i="${i}" src="${esc(p.photo)}" alt="${esc(p.name)}" onclick="view(${i})">`:`<button type="button" class="np" onclick="view(${i})" aria-label="${esc(p.name)} দেখুন">🛒</button>`}<span><div id="n${i}">${info(p)}</div><b id="t${i}" class="tk"></b></span><div class="in">${p.units.length>1?`<select aria-label="${esc(p.name)} একক" style="width:100%;padding:8px;font:inherit" onchange="setUnit(${i},this.value)">${p.units.map((u,n)=>`<option value="${n}" ${u.k==p.k?'selected':''}>${esc(u.k==u.def&&u.dq>0?u.dl:u.unit||'একক')} · ${esc((v=>u.sym?cash(cur,bn(v)):bn(v))(Math.round(u.price*(u.k==u.def&&u.dq>0?u.dq:1)*100)/100))}</option>`).join('')}</select>`:''}<input id="q${i}" inputmode="decimal" placeholder="কতটা${p.unit?' '+esc(p.unit):''}" aria-label="${esc(p.name)} পরিমাণ" oninput="byQty(${i})">${p.byTk?`<input id="m${i}" inputmode="decimal" placeholder="কত ${esc(cur.trim())}${p.minTk>0?' (কমপক্ষে '+bn(p.minTk)+')':''}" aria-label="${esc(p.name)} কত টাকার" oninput="byMoney(${i})">${(p.amts||[]).filter(a=>a>=(p.minTk||0)).length?`<div style="display:flex;flex-wrap:wrap;gap:6px">${p.amts.filter(a=>a>=(p.minTk||0)).map(a=>`<button type="button" class="qa" data-a="${+a}" onclick="quick(${i},${+a})">${esc(cash(cur,bn(a)))}</button>`).join('')}</div>`:''}`:''}</div></div>`).join('');
-  $('form').hidden=$('find').hidden=!rows.length;dress(d.btn);sum();
+  $('form').hidden=$('find').hidden=!rows.length;dress(d.btn);catBar();sum();
   if(!rows.length)$('msg').textContent='এখনো কোনো পণ্য যোগ করা হয়নি।';
  }catch(e){$('info').textContent='দোকানের তথ্য আনা যায়নি। ইন্টারনেট দেখে আবার খুলুন।'}
 }
@@ -298,8 +299,11 @@ function listen(found,done,fail){
   t2=setTimeout(()=>{end();try{r.abort()}catch(x){}},10000);
  }catch(e){err={error:'service-not-allowed'};setTimeout(end)}
 }
-const namesOf=p=>[p.name,...String(p.aka||'').split(/[,،]/)].map(x=>String(x).trim());
-function filter(){only=false;const q=$('sq').value.trim().replace(/[০-৯]/g,d=>'০১২৩৪৫৬৭৮৯'.indexOf(d)).normalize().toLowerCase();rows.forEach((p,i)=>$('q'+i).closest('.r').hidden=!(namesOf(p).some(x=>x.replace(/[০-৯]/g,d=>'০১২৩৪৫৬৭৮৯'.indexOf(d)).normalize().toLowerCase().startsWith(q))||($('sq').value===vq&&near(namesOf(p),vq))));update()}
+const namesOf=p=>[p.name,...String(p.aka||'').split(/[,،]/),...(p.cats||[])].map(x=>String(x).trim());
+let oc='';
+function catBar(){const box=$('cats'),all=[...new Set(rows.flatMap(p=>p.cats||[]))];box.innerHTML=all.map(c=>`<button type="button" class="cat${c==oc?' on':''}" aria-pressed="${c==oc}" data-c="${esc(c)}" onclick="pickCat(this.dataset.c)">${esc(c)}</button>`).join('')}
+function pickCat(c){oc=oc==c?'':c;$('sq').value='';$('msg').textContent='';filter(true);catBar()}
+function filter(byCat){only=false;if(!byCat&&oc){oc='';catBar()}const q=$('sq').value.trim().replace(/[০-৯]/g,d=>'০১২৩৪৫৬৭৮৯'.indexOf(d)).normalize().toLowerCase();rows.forEach((p,i)=>$('q'+i).closest('.r').hidden=!((!oc||(p.cats||[]).includes(oc))&&(namesOf(p).some(x=>x.replace(/[০-৯]/g,d=>'০১২৩৪৫৬৭৮৯'.indexOf(d)).normalize().toLowerCase().startsWith(q))||($('sq').value===vq&&near(namesOf(p),vq)))));update()}
 function voice(){
  if(!(window.SpeechRecognition||window.webkitSpeechRecognition))return $('msg').textContent='এই ব্রাউজারে ভয়েস সার্চ চলে না।';
  listen(t=>rows.some(p=>near(namesOf(p),t)),t=>{$('sq').value=vq=t;filter();$('msg').textContent=rows.some(p=>near(namesOf(p),t))?'শুনেছি: '+t:'"'+t+'" পাওয়া যায়নি।'},e=>$('msg').textContent=micMsg(e));
@@ -310,7 +314,7 @@ function sum(){$('sum').textContent='মোট: '+cash(cur,bn(total()));update()
 function cartView(g){
  let c=$('cart');if(!c){c=document.createElement('div');c.id='cart';$('list').before(c)}
  c.innerHTML=only?'<b style="display:block;margin-bottom:6px">আপনার তালিকা</b>'+rows.map((p,i)=>({p,i,n:num($('q'+i).value)})).filter(x=>x.n>0&&!under(x.p,x.n)).map((x,k)=>`<button type="button" class="line" onclick="view(${x.i})">${String(x.p.photo||'').startsWith('data:image/')?`<img src="${esc(x.p.photo)}" alt="">`:'<i>🛒</i>'}<span style="flex:1;min-width:0">${bn(k+1)}. ${esc(bnd(x.p.name))}<small>${bn(x.n)} ${esc(bnd(x.p.unit||''))}</small></span><b>${esc(cash(cur,bn(Math.round(x.p.price*x.n*100)/100)))}</b></button>`).join('')+'<small>পরিমাণ বদলাতে পণ্যের লাইনে চাপ দিন।</small>':'';
- $('list').style.display=$('find').style.display=only?'none':'';
+ $('list').style.display=$('find').style.display=$('cats').style.display=only?'none':'';
  g.classList.toggle('backtip',only);document.body.classList.toggle('cv',only);
  dueMark();
  const send=$('send'),was=send.classList.contains('hint');send.classList.toggle('hint',only);
@@ -355,7 +359,7 @@ $('form').onsubmit=async e=>{
   if(!r.ok)throw 0;
   const res=await r.json().catch(()=>null);
   const sent={key:(res||{}).name||'',shop:$('sname').textContent,pickup:pickup(),t:Date.now(),items:list.map(p=>p.name+' × '+bn(p.n)+' '+(p.unit||'')).join('\n').slice(0,2000),amt:total(),cur},key=phoneKey($('phone').value);reqs().push({...sent,phone:key,done:false});found=null;keepReqs();drawReqs();const booked=pickup();
-  $('form').reset();shutFm();document.body.classList.remove('cv');dueMark();only=false;if($('cart'))$('cart').innerHTML='';$('list').style.display='';$('send').classList.remove('hint');$('sum').classList.remove('due');try{localStorage.removeItem(DKEY())}catch(x){}$('form').hidden=$('find').hidden=true;$('list').innerHTML='';$('gather').hidden=$('send').hidden=true;
+  $('form').reset();shutFm();document.body.classList.remove('cv');dueMark();only=false;if($('cart'))$('cart').innerHTML='';$('list').style.display='';$('send').classList.remove('hint');$('sum').classList.remove('due');try{localStorage.removeItem(DKEY())}catch(x){}$('form').hidden=$('find').hidden=true;$('cats').innerHTML=$('list').innerHTML='';$('gather').hidden=$('send').hidden=true;
   $('msg').textContent=booked?'আপনার প্যাকিং অনুরোধ পাঠানো হয়েছে। দোকান গ্রহণ করলে এখানে জানানো হবে।':'আপনার অর্ডার পাঠানো হয়েছে। দোকান থেকে যোগাযোগ করা হবে।';
  }catch(x){$('fmsg').textContent='পাঠানো যায়নি। ইন্টারনেট দেখে আবার চেষ্টা করুন।';$('save').disabled=false}
 };
@@ -412,6 +416,7 @@ input,textarea,select{box-shadow:inset 0 3px 6px rgba(0,0,0,.22),0 1px 0 #fff}
 @keyframes flip{from{opacity:0;transform:perspective(900px) rotateX(35deg) scale(.9)}}
 @keyframes spin{from{transform:rotateY(-180deg) scale(.5)}}
 @media (prefers-reduced-motion:reduce){*{animation-duration:.01s!important;transition:none!important}#splash{animation-duration:.5s!important}}
+#cats{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}body.rq #cats{display:none!important}#cats button.cat{border-radius:999px!important;padding:9px 18px;margin:0 0 6px;border:1px solid #0003;font-weight:700;color:#1d2433;background:linear-gradient(#fff,#e7ebf3 55%,#c9d0de)!important;box-shadow:inset 0 2px 1px #fff,0 5px 0 #7d8494,0 8px 10px #0004!important;text-shadow:0 1px 0 #fff}#cats button.cat.on{color:#fff;background:linear-gradient(#e0455a,#a3172b 60%,#86101f)!important;box-shadow:inset 0 2px 1px #fff6,0 2px 0 #5e0c19,0 4px 8px #0005!important;transform:translateY(3px);text-shadow:0 2px 2px #0007}
 </style>
 </body>
 </html>

@@ -132,6 +132,7 @@ header{box-shadow:0 6px 0 #5e0c19,0 12px 18px #00000055;margin-bottom:8px}
 /* "নতুন" বোতাম: সবুজ, সিলেক্ট হলে হালকা আকাশি */
 body button[data-nw]{--edge:#0f4a22;background:#1b7f3b!important;color:#fff!important;text-shadow:0 1px 2px #0007}
 body button[data-nw=on],body button[data-nw]:active{--edge:#4a9cc9;background:#a8e1ff!important;color:#06283d!important;text-shadow:none}
+.cats{display:flex;flex-wrap:wrap;gap:8px;padding:8px 2px 4px}#v .cats button.cat{border-radius:999px!important;padding:9px 18px;margin:0 0 6px;border:1px solid #0003;font-weight:700;color:#1d2433;background:linear-gradient(#fff,#e7ebf3 55%,#c9d0de)!important;box-shadow:inset 0 2px 1px #fff,0 5px 0 #7d8494,0 8px 10px #0004!important;text-shadow:0 1px 0 #fff}#v .cats button.cat.on{color:#fff;background:linear-gradient(#e0455a,#a3172b 60%,#86101f)!important;box-shadow:inset 0 2px 1px #fff6,0 2px 0 #5e0c19,0 4px 8px #0005!important;transform:translateY(3px);text-shadow:0 2px 2px #0007}
 </style>
 </head>
 <body>
@@ -172,14 +173,14 @@ function uCard(i,keys,btn){const key=keys.includes(uPick[i.id])?uPick[i.id]:keys
 function uSet(id,key){uPick[id]=key;if($('olist'))oGridDraw();else list()}
 function list(){
  if(tab=='buy')return buyList();
- const f=D.items.filter(i=>hit(i,q));
+ const f=q.trim()?D.items.filter(i=>hit(i,q)):sc?D.items.filter(i=>(i.cats||[]).includes(sc)):[];
  $('list').innerHTML=f.map(i=>{const has=(i.olds||[]).some(x=>x.qty>0),keys=[0,1,2].filter(k=>!k||(i.alt||[])[k-1]).flatMap(k=>[null,...(i.olds||[]).filter(o=>o.qty>=(k?i.alt[k-1].f:1))].map(o=>k||o?i.id+':'+k+(o?':'+o.t:''):String(i.id)));
-  return uCard(i,keys,(key,u,o)=>`<button style="flex:1" onclick="add('${key}')">${pic((i.photos||[]).find(Boolean),56)}<br>${esc(i.name)}${has?`<br><b>${o?'পুরোনো দাম':'নতুন দাম'}</b>`:''}<small>${money(i.curOn,u.price)}${u.n?' / '+esc(u.n):''} · আছে ${bn(o?o.qty:i.stock)} ${esc(i.unit||'')}</small></button>`)}).join('')||'<small>কোনো পণ্য পাওয়া যায়নি।</small>';
+  return uCard(i,keys,(key,u,o)=>`<button style="flex:1" onclick="add('${key}')">${pic((i.photos||[]).find(Boolean),56)}<br>${esc(i.name)}${has?`<br><b>${o?'পুরোনো দাম':'নতুন দাম'}</b>`:''}<small>${money(i.curOn,u.price)}${u.n?' / '+esc(u.n):''} · আছে ${bn(o?o.qty:i.stock)} ${esc(i.unit||'')}</small></button>`)}).join('')||(q.trim()?'<small>কোনো পণ্য পাওয়া যায়নি।</small>':'');
 }
 const V={
 sell(){
  const c=Object.entries(cart);
- return `<div class="row"><span>ক্রেতা: <b>${esc(billWho||'নগদ ক্রেতা')}</b></span><button onclick="pickWho(null)">বদলান</button></div><div class="sbar"><div style="display:flex;gap:8px;align-items:center"><input id="sq" placeholder="পণ্য খুঁজুন" value="${esc(q)}" oninput="q=this.value;list()"><button id="mic" onclick="voice()" aria-label="ভয়েস সার্চ" style="font-size:20px">🎤</button></div><div class="grid hs" id="list"></div></div>
+ return `<div class="row"><span>ক্রেতা: <b>${esc(billWho||'নগদ ক্রেতা')}</b></span><button onclick="pickWho(null)">বদলান</button></div><div class="sbar"><div style="display:flex;gap:8px;align-items:center"><input id="sq" placeholder="পণ্য খুঁজুন" value="${esc(q)}" oninput="q=this.value;sc='';drawCats();list()"><button id="mic" onclick="voice()" aria-label="ভয়েস সার্চ" style="font-size:20px">🎤</button></div><div class="cats" id="cbar" style="max-height:112px;overflow-y:auto">${sellCats()}</div><div class="grid hs" id="list"></div></div>
  <h2>বিল</h2>${qrBox()}${c.map(([k,n])=>{const{i,u}=unit(k);return `<div class="row">${pic((i.photos||[]).find(Boolean),52)}<span>${esc(i.name)}<small>${money(i.curOn,u.price)} / ${esc(u.n||'একক')}${u.old?' · পুরোনো দাম':''}</small>${unitSel(k,i)}<small><b>দিতে হবে: ${esc(amount(n,u.n))}</b></small>${i.curOn!==false?`<input inputmode="decimal" style="width:100%" placeholder="কত টাকার নেবেন" onchange="byMoney('${k}',this.value)">`:''}${off(u.mrp,u.price,n)?`<small>MRP ${money(i.curOn,u.mrp)} · ছাড় ${money(i.curOn,off(u.mrp,u.price,n))}</small>`:''}</span><span style="display:flex;gap:4px;align-items:center;min-width:0"><button onclick="step('${k}',-1)" aria-label="এক কমান" style="width:40px">−</button><input inputmode="decimal" aria-label="পরিমাণ" data-k="${k}" style="text-align:center" value="${Math.round(n*1000)/1000}" onchange="qty('${k}',this.value)"><button onclick="step('${k}',1)" aria-label="এক বাড়ান" style="width:40px">+</button></span><b>${money(i.curOn,u.price*n)}</b><button onclick="qty('${k}',0)" aria-label="বাদ দিন">✕</button></div>`}).join('')||'<small>উপরের পণ্য চাপলে বিলে যোগ হবে।</small>'}
  ${cartOff()?`<div class="row"><span>MRP থেকে ছাড়</span><b>${tk(cartOff())}</b></div>`:''}
  <div class="row"><span>মোট</span><b>${tk(total())}</b></div>
@@ -194,6 +195,7 @@ stock(){
  const tb=(k,l)=>`<button id="pb_${k}" class="${pview==k?'p':''}" style="flex:1;min-width:0;margin:0;padding:14px 6px" onclick="pTab('${k}')">${l}</button>`;
  return `<div style="display:flex;gap:8px;margin-bottom:10px">${tb('add',edit?'✏️ পণ্য বদলান':'➕ নতুন পণ্য যোগ করুন')}${tb('list','📦 যুক্ত থাকা পণ্য দেখুন ('+bn(D.items.length)+')')}</div>
  <div id="p_add" style="${pview=='add'?'':'display:none'}"><h2>${edit?'পণ্য বদলান':'নতুন পণ্য'}</h2>${f('n','পণ্যের নাম',e.base??e.name)}${f('aka','অন্য নাম, সার্চের জন্য (কমা দিয়ে, যেমন: আলু, potato, aloo)',e.aka)}
+  <label>ক্যাটাগরি (একাধিক বাছা যাবে)</label><input type="hidden" id="cats" value="${esc((e.cats||[]).join())}"><div id="cbox" class="cats">${formCats(e.cats||[])}</div><div style="display:flex;gap:8px"><input id="newcat" placeholder="নতুন ক্যাটাগরি" style="flex:1"><button type="button" onclick="newCat()">যোগ করুন</button></div>
  <label>পণ্যের বর্ণনা (ছবিতে ক্লিক করলে গ্রাহক দেখবেন)<textarea id="desc" rows="3" maxlength="500" style="width:100%">${esc(e.desc||'')}</textarea></label><label>কোম্পানি (না থাকলে খালি)<input id="co" list="colist" value="${esc(e.company||'')}"></label><datalist id="colist">${[...new Set(D.items.map(i=>i.company).filter(Boolean))].map(c=>`<option value="${esc(c)}">`).join('')}</datalist>
  ${tog('gon','গ্রেড',e.gradeOn??!!e.grade,'gbox')}<div id="gbox" style="display:${(e.gradeOn??!!e.grade)?'block':'none'}"><label>গ্রেডের নাম (নিজের মতো লিখুন)<input id="gr" list="glist" value="${esc(e.grade||'')}"></label><datalist id="glist">${[...new Set([...D.items.map(i=>i.grade),...grades()].filter(Boolean))].map(g=>`<option value="${esc(g)}">`).join('')}</datalist></div>
  ${tog('fon','ফ্লেভার',e.flavorOn??!!e.flavor,'fbox')}<div id="fbox" style="display:${(e.flavorOn??!!e.flavor)?'block':'none'}">${f('fl','ফ্লেভারের নাম',e.flavor)}</div>
@@ -324,7 +326,18 @@ function listen(found,done,fail){
   t2=setTimeout(()=>{end();try{r.abort()}catch(x){}},10000);
  }catch(e){err={error:'service-not-allowed'};setTimeout(end)}
 }
-const namesOf=p=>[p.name,...String(p.aka||'').split(/[,،]/)].map(x=>String(x).trim());
+const namesOf=p=>[p.name,...String(p.aka||'').split(/[,،]/),...(p.cats||[])].map(x=>String(x).trim());
+let sc='';
+const catList=v=>[...new Set(String(v||'').split(/[,،]/).map(x=>x.trim()).filter(Boolean))];
+const allCats=()=>[...new Set(D.items.flatMap(i=>i.cats||[]))];
+const chip=(c,on,fn)=>`<button type="button" class="cat${on?' on':''}" aria-pressed="${on}" data-c="${esc(c)}" onclick="${fn}(this.dataset.c)">${esc(c)}</button>`;
+const sellCats=()=>allCats().map(c=>chip(c,c==sc,'pickCat')).join('');
+function drawCats(){if($('cbar'))$('cbar').innerHTML=sellCats()}
+function pickCat(c){sc=sc==c?'':c;q='';$('sq').value='';say('');drawCats();list()}
+const formCats=sel=>catList([...allCats(),...sel].join()).map(c=>chip(c,sel.includes(c),'flipCat')).join('');
+function setCats(sel){$('cats').value=sel.join();$('cbox').innerHTML=formCats(sel)}
+function flipCat(c){const a=catList($('cats').value);setCats(a.includes(c)?a.filter(x=>x!=c):[...a,c])}
+function newCat(){const n=catList($('newcat').value);if(!n.length)return;setCats(catList([...catList($('cats').value),...n].join()));$('newcat').value=''}
 const hit=(i,v)=>namesOf(i).some(x=>starts(x,v))||(v===vq&&near(namesOf(i),v));
 const starts=(a,b)=>String(a).replace(/[০-৯]/g,d=>'০১২৩৪৫৬৭৮৯'.indexOf(d)).normalize().toLowerCase().startsWith(String(b).trim().replace(/[০-৯]/g,d=>'০১২৩৪৫৬৭৮৯'.indexOf(d)).normalize().toLowerCase());
 function whoForm(){return `<h2>ক্রেতার নাম</h2><input id="wq" placeholder="নামের প্রথম অক্ষর লিখুন" autocomplete="off" oninput="suggest()"><div id="wl"></div><button style="width:100%;margin-top:10px" onclick="pickWho('')">নাম ছাড়া নগদ বিল</button>`}
@@ -348,7 +361,7 @@ function saveWho(){
 function pickWho(n){billing=0;billWho=n;say('');show();if(n!==null)$('sq').focus()}
 function voice(){
  if(!(window.SpeechRecognition||window.webkitSpeechRecognition))return say('এই ব্রাউজারে ভয়েস সার্চ চলে না।');
- listen(t=>D.items.some(i=>near(namesOf(i),t)),t=>{if(!$('sq'))return;q=vq=t;$('sq').value=t;list();say('শুনেছি: '+t)},e=>say(micMsg(e)));
+ listen(t=>D.items.some(i=>near(namesOf(i),t)),t=>{if(!$('sq'))return;q=vq=t;sc='';drawCats();$('sq').value=t;list();say('শুনেছি: '+t)},e=>say(micMsg(e)));
  say('বলুন, শুনছি…');
 }
 const billForm=V.sell;
@@ -717,7 +730,7 @@ const showRules=()=>run(async()=>{
 });
 async function publish(){
  const o=D.online;
- const products=D.items.filter(i=>i.stock>0).flatMap(i=>[{n:i.unit,f:1,price:i.price,mrp:i.mrp},...(i.alt||[])].map((u,k)=>({id:i.id,k,def:i.wu||0,...webShow(i),f:u.f,name:i.name,company:i.company||'',aka:i.aka||'',desc:i.desc||'',byTk:!!i.byTk,amts:i.amts||[],minTk:i.minTk||0,...(k?{}:{pics:(i.photos||[]).filter(Boolean)}),unit:u.n||'',price:u.price,mrp:u.mrp||0,sym:i.curOn!==false,photo:(i.photos||[]).find(Boolean)||''})).filter(u=>u.f<=i.stock));
+ const products=D.items.filter(i=>i.stock>0).flatMap(i=>[{n:i.unit,f:1,price:i.price,mrp:i.mrp},...(i.alt||[])].map((u,k)=>({id:i.id,k,def:i.wu||0,...webShow(i),f:u.f,name:i.name,company:i.company||'',aka:i.aka||'',cats:i.cats||[],desc:i.desc||'',byTk:!!i.byTk,amts:i.amts||[],minTk:i.minTk||0,...(k?{}:{pics:(i.photos||[]).filter(Boolean)}),unit:u.n||'',price:u.price,mrp:u.mrp||0,sym:i.curOn!==false,photo:(i.photos||[]).find(Boolean)||''})).filter(u=>u.f<=i.stock));
  const skip=['wa',...(o.delivery?[]:['area','fee','time'])];
  const body=JSON.stringify({open:!!o.open,delivery:!!o.delivery,shop:(D.acc||{}).shop||'',look:D.web||{},btn:D.btn||{},phone:(D.acc||{}).phone||'',addr:(D.acc||{}).addr||'',cur:isTk(D.cur)?'টাকা':D.cur,replies:D.replies||{},lines:ONLINE.filter(([k])=>!skip.includes(k)&&o[k]).map(([k,l])=>l.split(' (')[0]+': '+o[k]),products});
  if(body==lastSent)return;
@@ -926,7 +939,7 @@ function unitKeys(i){return[0,1,2].filter(k=>!k||(i.alt||[])[k-1]).flatMap(k=>[n
 function unitSel(k,i){const keys=unitKeys(i);if(!keys.includes(k))keys.push(k);return keys.length>1?`<select aria-label="${esc(i.name)} একক" style="width:100%" onchange="setUnit('${k}',this.value)">${keys.map(x=>{const v=unit(x).u;return `<option value="${x}" ${x==k?'selected':''}>${esc(v.n||'একক')} · ${money(i.curOn,v.price)}${x.split(':')[2]?' (পুরোনো দাম)':''}</option>`}).join('')}</select>`:''}
 function setUnit(a,b){if(a==b)return;cart=Object.fromEntries(Object.entries(cart).filter(([k])=>k!=b).map(([k,n])=>k==a?[b,n+(cart[b]||0)]:[k,n]));say('');keepForm();toLine(b)}
 function step(k,d){const n=r3(cart[k]+d);if(n>0)qty(k,n)}
-function toLine(k){const e=document.querySelector('#v input[data-k="'+k+'"]');if(!e)return;e.focus({preventScroll:true});e.select();e.closest('.row').scrollIntoView({block:'center'})}
+function toLine(k){const e=document.querySelector('#v input[data-k="'+k+'"]');if(!e)return;e.focus({preventScroll:true});e.select();const b=document.querySelector('.sbar');scrollBy(0,e.closest('.row').getBoundingClientRect().top-(b?b.offsetHeight:0)-8)}
 function add(id){cart[id]=(cart[id]||0)+1;say('');keepForm();toLine(id)}
 function qty(id,v){const n=num(v);if(n>0)cart[id]=n;else delete cart[id];keepForm()}
 function byMoney(k,v){const a=num(v);if(a<=0)return;cart[k]=a/unit(k).u.price;say('');keepForm()}
@@ -941,7 +954,7 @@ function sell(){
  D.items.forEach(trim);
  if(paid<t)D.cust[who]=(D.cust[who]||0)+t-paid;
  lastBill=Date.now();if(billing){const o=(D.orders||[]).find(x=>x.t==billing);if(o)o.done=true;billing=0}D.sales.push({t:lastBill,who,total:t,paid,profit,lines});
- cart={};q='';billWho=null;save();show();say('বিক্রি সেভ হয়েছে।');
+ cart={};q='';sc='';billWho=null;save();show();say('বিক্রি সেভ হয়েছে।');
 }
 function keep(){
  const base=$('n').value.trim(),price=num($('s').value),old=item(edit)||draft||{};
@@ -956,7 +969,7 @@ function keep(){
   alt.push({n,f:uf,price:p,mrp:num($('u'+k+'m').value)})}
  const company=$('co').value.trim(),name=[base,flavor,grade].filter(Boolean).join(' - ')+(company?' ('+company+')':'');
  if(D.items.some(i=>i.id!=edit&&i.name==name))return say('এই নামের পণ্য আগে থেকেই আছে। গ্রেড বা ফ্লেভার বদলান।');
- const o={id:edit||Date.now(),name,aka:$('aka').value.trim(),desc:$('desc').value.trim(),base,company,grade,flavor,gradeOn,flavorOn,curOn:$('con').checked,byTk:$('byt').checked,minTk:num($('mt').value),unit:$('u1').value.trim(),alt,photos:pics.slice(0,3),price,mrp:num($('mrp').value),cost:num($('b').value),amts:[...document.querySelectorAll('.amt:checked')].map(c=>+c.value).sort((a,b)=>a-b),wu:webPick().n==2?alt.length:Math.min(webPick().n,alt.length),wq:num($('wq').value),wsub:webPick().sub,ref:{u:+$('su').value,v:num($('sval').value),at:[price,...alt.map(u=>u.price)].join()},stock:num($('k').value),olds:edit?old.olds:undefined};
+ const o={id:edit||Date.now(),name,aka:$('aka').value.trim(),cats:catList($('cats').value+','+$('newcat').value),desc:$('desc').value.trim(),base,company,grade,flavor,gradeOn,flavorOn,curOn:$('con').checked,byTk:$('byt').checked,minTk:num($('mt').value),unit:$('u1').value.trim(),alt,photos:pics.slice(0,3),price,mrp:num($('mrp').value),cost:num($('b').value),amts:[...document.querySelectorAll('.amt:checked')].map(c=>+c.value).sort((a,b)=>a-b),wu:webPick().n==2?alt.length:Math.min(webPick().n,alt.length),wq:num($('wq').value),wsub:webPick().sub,ref:{u:+$('su').value,v:num($('sval').value),at:[price,...alt.map(u=>u.price)].join()},stock:num($('k').value),olds:edit?old.olds:undefined};
  trim(o);
  const before=D.items.slice(),x=D.items.findIndex(i=>i.id==o.id);x<0?D.items.push(o):D.items[x]=o;
  if(!save()){D.items=before;return}
@@ -1299,7 +1312,7 @@ function loadDraft(){
    if(x.auto)e.dataset.auto=x.auto;else delete e.dataset.auto;if(x.typed)e.dataset.typed=x.typed}
   for(const[id,d]of s.box)if($(id))$(id).style.display=d;
   document.querySelectorAll('#v details').forEach((d,n)=>{if(s.open[n]!==undefined)d.open=s.open[n]});
-  if($('sval'))priceSync();if($('mval'))mrpStockSync();
+  if($('cats'))setCats(catList($('cats').value));if($('sval'))priceSync();if($('mval'))mrpStockSync();
   if($('list'))list();if(tab=='sell'&&$('qrb'))drawQR();
   scrollTo(0,s.y);startDraft();
  },120);
