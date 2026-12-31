@@ -214,8 +214,10 @@ report(){
  const rows=[['বিক্রি',add(t,x=>x.total)],['নগদ পেয়েছেন',add(t,x=>x.paid)],['বাকিতে বিক্রি',add(t,x=>x.total-x.paid)],['বাকি আদায়',add((D.custPay||[]).filter(inR),x=>x.amt)],['আনুমানিক লাভ',add(t,x=>x.profit||0)],['পণ্য কিনেছেন',add((D.buys||[]).filter(inR),x=>x.n*x.price)]];
  const days={};t.forEach(x=>{const k=day(x.t),a=days[k]=days[k]||{t:x.t,n:0,total:0,profit:0};a.n++;a.total+=x.total;a.profit+=x.profit||0});
  const date=(k,l,v)=>`<label class="row"><span>${l}</span><input type="date" value="${ymd(v)}" style="width:auto" onchange="repDate('${k}',this.value)"></label>`;
- return `<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:10px">${[['day','আজ'],['week','সপ্তাহ'],['month','মাস'],['custom','কাস্টম']].map(([k,l])=>`<button class="${rmode==k?'p':''}" style="min-width:0;padding:12px 2px" onclick="repMode('${k}')">${l}</button>`).join('')}</div>
- ${rmode=='custom'?date('from','কোন তারিখ থেকে',from)+date('to','কোন তারিখ পর্যন্ত',to):''}
+ const bar=`<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:10px">${[['day','আজ'],['week','সপ্তাহ'],['month','মাস'],['custom','কাস্টম']].map(([k,l])=>`<button class="${rmode==k?'p':''}" style="min-width:0;padding:12px 2px" onclick="repMode('${k}')">${l}</button>`).join('')}</div>
+ ${rmode=='custom'?date('from','কোন তারিখ থেকে',from)+date('to','কোন তারিখ পর্যন্ত',to):''}`;
+ if(rsub=='res')return repSwitch()+bar+research(t);
+ return `${repSwitch()}${bar}
  <h2>${one?bd(from):bd(from)+' থেকে '+bd(to)} এর হিসাব</h2><small>মোট বিল ${bn(t.length)}টি</small>${rows.map(([l,v])=>`<div class="row"><span>${l}</span><b>${tk(v)}</b></div>`).join('')}
  ${t.some(x=>x.lines.some(l=>l.grade))?gradeReport(t):''}
  ${one?'':`<h2>দিন অনুযায়ী</h2>${Object.values(days).sort((a,b)=>b.t-a.t).map(a=>`<div class="row"><span>${bd(new Date(a.t))}<small>${bn(a.n)}টি বিল · লাভ ${tk(a.profit)}</small></span><b>${tk(a.total)}</b></div>`).join('')||'<small>এই সময়ে বিক্রি হয়নি।</small>'}`}
@@ -513,6 +515,51 @@ function repRange(){
 }
 function repMode(m){if(m=='custom'&&!rfrom){const[a,b]=repRange();rfrom=ymd(a);rto=ymd(b)}rmode=m;say('');show()}
 function repDate(k,v){if(k=='from')rfrom=v;else rto=v;say('');show()}
+let rsub='sum',rsort='total',rprod='',rwho='';
+function resSet(k,v){if(k=='sub')rsub=v;else if(k=='sort')rsort=v;else if(k=='prod')rprod=v;else rwho=v;say('');show()}
+const repSwitch=()=>`<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:10px">${[['sum','হিসাব'],['res','🔍 ক্রেতা রিসার্চ']].map(([k,l])=>`<button class="${rsub==k?'p':''}" style="min-width:0;padding:12px 2px" onclick="resSet('sub','${k}')">${l}</button>`).join('')}</div>`;
+// বিক্রির তালিকা থেকে ক্রেতা ও পণ্য ধরে যোগফল
+function resData(t){
+ const who={},prod={};
+ t.forEach(x=>{
+  const n=String(x.who||'').trim()||'নাম ছাড়া ক্রেতা';
+  const c=who[n]=who[n]||{name:n,named:!!String(x.who||'').trim(),bills:0,total:0,cash:0,credit:0,items:{}};
+  c.bills++;c.total+=x.total;c.cash+=x.paid;c.credit+=Math.max(x.total-x.paid,0);
+  x.lines.forEach(l=>{
+   const i=item(l.id),k=String(l.id),q=l.n*(l.f||1),m=l.price*l.n||0,u=i?i.unit:l.unit;
+   const p=prod[k]=prod[k]||{id:k,name:i?i.name+(i.grade?' ('+i.grade+')':''):l.name,unit:u,q:0,money:0,who:{}};
+   p.q+=q;p.money+=m;
+   for(const[o,key]of[[p.who,n],[c.items,k]]){const a=o[key]=o[key]||{q:0,money:0};a.q+=q;a.money+=m}
+  });
+ });
+ return{who,prod};
+}
+function research(t){
+ const{who,prod}=resData(t),all=Object.values(who),named=all.filter(c=>c.named);
+ const row=(a,sub,b)=>`<div class="row"><span>${a}${sub?`<small>${sub}</small>`:''}</span><b>${b}</b></div>`;
+ const top=(l,list,key)=>{const a=list.filter(c=>c[key]>0.001).sort((x,y)=>y[key]-x[key])[0];return row(l,a?'🏆 '+esc(a.name):'কেউ নেই',a?tk(a[key]):'-')};
+ const dues=Object.entries(D.cust).filter(x=>x[1]>0.001).map(([name,due])=>({name,due}));
+ const opt=(v,l,c)=>`<option value="${esc(v)}" ${v==c?'selected':''}>${esc(l)}</option>`;
+ const pick=(k,label,list,c)=>`<label class="row"><span>${label}</span><select style="width:60%" onchange="resSet('${k}',this.value)">${opt('','সব',c)}${list.map(([v,l])=>opt(v,l,c)).join('')}</select></label>`;
+ const names=[...new Set([...Object.keys(who),rwho].filter(Boolean))].sort((a,b)=>a.localeCompare(b,'bn'));
+ const prods=Object.values(prod).sort((a,b)=>b.money-a.money);
+ const plist=prods.map(p=>[p.id,p.name]);if(rprod&&!prod[rprod])plist.push([rprod,(item(rprod)||{}).name||'পণ্য']);
+ const items=c=>Object.entries(c.items).sort((a,b)=>b[1].money-a[1].money).map(([k,a])=>row(esc(prod[k].name),amount(a.q,prod[k].unit),tk(a.money))).join('');
+ const buyers=p=>Object.entries(p.who).sort((a,b)=>b[1].q-a[1].q).map(([n,a],x)=>row((x?'':'🏆 ')+esc(n),tk(a.money),amount(a.q,p.unit))).join('');
+ let body;
+ if(rprod||rwho){
+  const p=prod[rprod],c=who[rwho];
+  if(rprod&&rwho){const a=p&&p.who[rwho];body=a?row(esc(rwho)+' · '+esc(p.name),amount(a.q,p.unit),tk(a.money)):'<small>এই সময়ে এই ক্রেতা এই পণ্য কেনেননি।</small>'}
+  else if(rprod)body=p?`<h2>${esc(p.name)}: কে বেশি কিনেছেন</h2><small>মোট ${amount(p.q,p.unit)} · ${tk(p.money)}</small>${buyers(p)}`:'<small>এই সময়ে এই পণ্য বিক্রি হয়নি।</small>';
+  else body=c?`<h2>${esc(c.name)}</h2><small>বিল ${bn(c.bills)}টি</small>${row('মোট কেনা','',tk(c.total))}${row('নগদে','',tk(c.cash))}${row('ধারে','',tk(c.credit))}${row('এখন মোট বাকি','সব সময়ের',tk(D.cust[c.name]||0))}<h2>কোন পণ্য কত</h2>${items(c)}`:'<small>এই সময়ে এই ক্রেতা কিছু কেনেননি।</small>';
+ }else{
+  body=`<h2>সবার উপরে</h2>${top('সবচেয়ে বেশি টাকার কেনা',named,'total')}${top('নগদে সবচেয়ে বেশি',named,'cash')}${top('ধারে সবচেয়ে বেশি',named,'credit')}${top('এখন সবচেয়ে বেশি বাকি (সব সময়ের)',dues,'due')}
+  <h2>ক্রেতার তালিকা</h2><div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px">${[['total','মোট'],['cash','নগদ'],['credit','ধার']].map(([k,l])=>`<button class="${rsort==k?'p':''}" style="min-width:0" onclick="resSet('sort','${k}')">${l}</button>`).join('')}</div>
+  ${all.sort((a,b)=>b[rsort]-a[rsort]).map(c=>`<details><summary class="row"><span>▸ ${esc(c.name)}<small>নগদ ${tk(c.cash)} · ধার ${tk(c.credit)}</small></span><b>${tk(c.total)}</b></summary>${items(c)}</details>`).join('')||'<small>এই সময়ে বিক্রি হয়নি।</small>'}
+  <h2>পণ্য অনুযায়ী</h2>${prods.map(p=>`<details><summary class="row"><span>▸ ${esc(p.name)}<small>মোট ${amount(p.q,p.unit)}</small></span><b>${tk(p.money)}</b></summary>${buyers(p)}</details>`).join('')||'<small>এই সময়ে বিক্রি হয়নি।</small>'}`;
+ }
+ return pick('prod','পণ্য বাছুন',plist,rprod)+pick('who','ক্রেতা বাছুন',names.map(n=>[n,n]),rwho)+body;
+}
 function gradeReport(t){
  const g={};t.forEach(x=>x.lines.forEach(l=>{if(l.price==null)return;const a=g[l.grade||'গ্রেড নেই']=g[l.grade||'গ্রেড নেই']||[0,0];a[0]+=l.price*l.n;a[1]+=l.gain||0}));
  return `<h2>গ্রেড অনুযায়ী</h2>${Object.entries(g).map(([k,a])=>`<div class="row"><span>${esc(k)}<small>লাভ ${tk(a[1])}</small></span><b>${tk(a[0])}</b></div>`).join('')||'<small>বিক্রি হয়নি।</small>'}`;
