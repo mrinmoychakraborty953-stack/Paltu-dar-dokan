@@ -946,7 +946,7 @@ function webShow(i){
  return{dq:ok?q/1000:q,dl:bn(q)+' '+name};
 }
 function webSync(){
- if(!$('wq'))return;
+ if(!$('wu'))return;
  const o=$('wu').options;o[3].hidden=!SUB.g[1].test($('u1').value.trim());o[4].hidden=!SUB.ml[1].test($('u1').value.trim());
  const{n,sub}=webPick(),q=num($('wq').value)||(sub?100:1),price=num($(SP[n]).value),sum=price*(sub?q/1000:q);
  $('winfo').textContent=sum>0?'অনলাইনে দেখাবে: '+bn(q)+' '+(sub?SUB[sub][0]:unitName(n))+' = '+tk(sum):'';
@@ -974,6 +974,46 @@ show=()=>{showPlain();boxForm()};
 /* বিল হলেই প্রিন্ট */
 const sellNoPrint=sell;
 sell=()=>{const old=new Set(D.sales);sellNoPrint();const x=D.sales.find(r=>!old.has(r));if(!x)return;x.qr=!!(D.qr||{}).on;numberBills();save();if(prc().auto)printBill(x.t)};
+/* অ্যাপ থেকে বেরিয়ে ফিরলে অসমাপ্ত কাজ আগের জায়গায় */
+const DRAFT='mudi_draft';
+const allInputs=()=>[...document.querySelectorAll('#v input:not([type=file]),#v textarea,#v select')];
+function saveDraft(){
+ const st={at:Date.now(),tab,bill,buyView,sub,edit,q,deco,cart,billWho,bcart,supWho,bpaid,split,pics,picsFor,draft,billing,bv,be,asc,lastBill,kept,y:scrollY,
+  f:allInputs().map((e,n)=>({id:e.id,n,v:e.value,c:e.checked,auto:e.dataset.auto||'',typed:e.dataset.typed||''})),
+  open:[...document.querySelectorAll('#v details')].map(d=>d.open),
+  box:[...document.querySelectorAll('#v [id$="box"]')].map(b=>[b.id,b.style.display])};
+ try{localStorage.setItem(DRAFT,JSON.stringify(st))}catch(e){try{delete st.pics;delete st.kept;localStorage.setItem(DRAFT,JSON.stringify(st))}catch(x){}}
+}
+function loadDraft(){
+ let s;try{s=JSON.parse(localStorage.getItem(DRAFT))}catch(e){}
+ if(!s||Date.now()-s.at>12*3600e3)return startDraft();
+ try{
+  ({tab,bill,buyView,sub,edit,q,deco,cart,billWho,bcart,supWho,bpaid,billing,bv,be,asc,lastBill,draft}=s);
+  Object.assign(split,s.split);Object.assign(kept,s.kept||{});
+  if(s.pics){pics=s.pics;picsFor=s.picsFor}
+  show();
+ }catch(e){localStorage.removeItem(DRAFT);return startDraft()}
+ setTimeout(()=>{
+  const all=allInputs();
+  for(const x of s.f){const e=x.id?$(x.id):all[x.n];if(!e||e.type=='file')continue;
+   if(x.id=='wl')continue;e.value=x.v;if(e.type=='checkbox'||e.type=='radio')e.checked=x.c;
+   if(x.auto)e.dataset.auto=x.auto;else delete e.dataset.auto;if(x.typed)e.dataset.typed=x.typed}
+  for(const[id,d]of s.box)if($(id))$(id).style.display=d;
+  document.querySelectorAll('#v details').forEach((d,n)=>{if(s.open[n]!==undefined)d.open=s.open[n]});
+  if($('sval'))priceSync();if($('mval'))mrpStockSync();
+  if($('list'))list();if(tab=='sell'&&$('qrb'))drawQR();
+  scrollTo(0,s.y);startDraft();
+ },120);
+}
+let draftTimer;
+function startDraft(){
+ const soon=()=>{clearTimeout(draftTimer);draftTimer=setTimeout(saveDraft,250)};
+ ['input','change','click'].forEach(t=>document.addEventListener(t,soon));
+ addEventListener('scroll',soon,{passive:true});
+ addEventListener('pagehide',saveDraft);
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)saveDraft()});
+}
+loadDraft();
 </script>
 </body>
 </html>
