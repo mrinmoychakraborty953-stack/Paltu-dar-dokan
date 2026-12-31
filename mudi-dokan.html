@@ -141,14 +141,16 @@ stock(){
  if(picsFor!==edit){pics=[...(e.photos||[])];picsFor=edit}
  const f=(id,l,v,m)=>`<label>${l}<input id="${id}" ${m?'inputmode="decimal"':''} value="${esc(v??'')}"></label>`;
  const alt=k=>{const a=(e.alt||[])[k-2]||{};return `<details ${a.n?'open':''}><summary>${bn(k)} নম্বর একক</summary>${f('u'+k+'n','এককের নাম (যেমন: বস্তা)',a.n)}${f('u'+k+'f','১ এককে প্রথম একক কতটা (যেমন: ৫০)',a.f,1)}</details>`};
- return `<h2>${edit?'পণ্য বদলান':'নতুন পণ্য'}</h2>${f('n','পণ্যের নাম',e.base??e.name)}${f('aka','অন্য নাম, সার্চের জন্য (কমা দিয়ে, যেমন: আলু, potato, aloo)',e.aka)}
+ const tb=(k,l)=>`<button id="pb_${k}" class="${pview==k?'p':''}" style="flex:1;min-width:0;margin:0;padding:14px 6px" onclick="pTab('${k}')">${l}</button>`;
+ return `<div style="display:flex;gap:8px;margin-bottom:10px">${tb('add',edit?'✏️ পণ্য বদলান':'➕ নতুন পণ্য যোগ করুন')}${tb('list','📦 যুক্ত থাকা পণ্য দেখুন ('+bn(D.items.length)+')')}</div>
+ <div id="p_add" style="${pview=='add'?'':'display:none'}"><h2>${edit?'পণ্য বদলান':'নতুন পণ্য'}</h2>${f('n','পণ্যের নাম',e.base??e.name)}${f('aka','অন্য নাম, সার্চের জন্য (কমা দিয়ে, যেমন: আলু, potato, aloo)',e.aka)}
  <label>পণ্যের বর্ণনা (ছবিতে ক্লিক করলে গ্রাহক দেখবেন)<textarea id="desc" rows="3" maxlength="500" style="width:100%">${esc(e.desc||'')}</textarea></label><label>কোম্পানি (না থাকলে খালি)<input id="co" list="colist" value="${esc(e.company||'')}"></label><datalist id="colist">${[...new Set(D.items.map(i=>i.company).filter(Boolean))].map(c=>`<option value="${esc(c)}">`).join('')}</datalist>
  ${tog('gon','গ্রেড',e.gradeOn??!!e.grade,'gbox')}<div id="gbox" style="display:${(e.gradeOn??!!e.grade)?'block':'none'}"><label>গ্রেডের নাম (নিজের মতো লিখুন)<input id="gr" list="glist" value="${esc(e.grade||'')}"></label><datalist id="glist">${[...new Set([...D.items.map(i=>i.grade),...grades()].filter(Boolean))].map(g=>`<option value="${esc(g)}">`).join('')}</datalist></div>
  ${tog('fon','ফ্লেভার',e.flavorOn??!!e.flavor,'fbox')}<div id="fbox" style="display:${(e.flavorOn??!!e.flavor)?'block':'none'}">${f('fl','ফ্লেভারের নাম',e.flavor)}</div>
  ${f('u1','প্রথম একক (যেমন: কেজি, পিস)',e.unit)}${alt(2)}${alt(3)}${tog('byt','টাকার অঙ্কে কেনা',!!e.byTk,'tbox')}<div id="tbox" style="display:${e.byTk?'block':'none'}">${f('mt','সর্বনিম্ন কত টাকার নেওয়া যাবে',e.minTk||'',1)}${amtBox(e)}</div>${tog('con','টাকার একক',e.curOn!==false,'cbox')}<div id="cbox" style="display:${e.curOn!==false?'block':'none'}"><label>টাকার একক (সব পণ্যে একই থাকবে)<select style="width:100%" onchange="D.cur=this.value;save();say('টাকার একক সেভ হয়েছে।')">${['টাকা','₹','Tk ','Rs ','$'].map(c=>`<option value="${c}" ${c==(isTk(D.cur)?'টাকা':D.cur)?'selected':''}>${c}</option>`).join('')}</select></label></div>${priceBox(e)}${mrpStockBox(e)}
  <h2>ছবি (৩টি)</h2>${[0,1,2].map(n=>`<div class="row"><span id="pv${n}">${pic(pics[n],64)||'ছবি '+bn(n+1)}</span><input type="file" accept="image/*" style="width:180px" onchange="setPic(${n},this.files[0])"><button onclick="setPic(${n})" aria-label="ছবি সরান">✕</button></div>`).join('')}
- <button class="p" onclick="keep()">পণ্য সেভ করুন</button> ${edit?`<button onclick="drop()">মুছে ফেলুন</button>${e.gradeOn??!!e.grade?' <button onclick="copyGrade()">অন্য গ্রেড যোগ</button>':''}`:''}
- <h2>সব পণ্য</h2>${D.items.map(i=>`<div class="row"><span>${esc(i.name)}<small>দাম ${money(i.curOn,i.price)} · স্টক ${bn(i.stock)} ${esc(i.unit||'')}${i.stock<=5?' · কম আছে':''}</small>${(i.photos||[]).map(p=>pic(p,40)).join('')}</span><button onclick="edit=${i.id};draft=null;show();scrollTo(0,0)">বদলান</button></div>`).join('')}`},
+ <button class="p" onclick="keep()">পণ্য সেভ করুন</button> ${edit?`<button onclick="drop()">মুছে ফেলুন</button>${e.gradeOn??!!e.grade?' <button onclick="copyGrade()">অন্য গ্রেড যোগ</button>':''}`:''}</div>
+ <div id="p_list" style="${pview=='list'?'':'display:none'}"><h2>সব পণ্য</h2>${D.items.map(i=>`<div class="row"><span>${esc(i.name)}<small>দাম ${money(i.curOn,i.price)} · স্টক ${bn(i.stock)} ${esc(i.unit||'')}${i.stock<=5?' · কম আছে':''}</small>${(i.photos||[]).map(p=>pic(p,40)).join('')}</span><button onclick="edit=${i.id};draft=null;pview='add';show();scrollTo(0,0)">বদলান</button></div>`).join('')||'<small>এখনো কোনো পণ্য যোগ করা হয়নি।</small>'}</div>`},
 buy(){
  const b=D.buys||[];
  return `<h2>পণ্য কেনা</h2><label>পণ্য<select id="bi" style="width:100%">${D.items.map(i=>`<option value="${i.id}">${esc(i.name)} (স্টক ${bn(i.stock)})</option>`).join('')}</select></label>
@@ -300,7 +302,7 @@ function replyOrder(t,r){
 function doneOrder(t){const x=D.orders.find(o=>o.t==t);x.done=!x.done;save();show();say('অর্ডার আপডেট হয়েছে।')}
 function dropOrder(t){if(!twice('o'+t))return;D.orders=D.orders.filter(o=>o.t!=t);save();show();say('অর্ডার মুছে ফেলা হয়েছে।')}
 let sub=false;
-V.set=()=>sub?`<button onclick="sub=false;show()">ফিরে যান</button><h2>ট্যাব সেটিং</h2><button style="width:100%;text-align:left" onclick="sub=2;show()">অবস্থান</button><div class="row"><span>ট্রান্সপারেন্ট<small>অন থাকলে শুধু ট্যাবগুলো দেখা যাবে, বাকি অংশ স্বচ্ছ হবে</small></span><button class="sw ${D.clear?'on':''}" role="switch" aria-checked="${!!D.clear}" onclick="D.clear=!D.clear;keepTabs()">${D.clear?'অন':'অফ'}</button></div><h2>আকার</h2><div class="grid">${[['round','রাউন্ড'],['square','চারকোনা'],['normal','নরমাল']].map(([v,l])=>`<button class="${(D.shape||'normal')==v?'p':''}" onclick="D.shape='${v}';keepTabs()">${l}</button>`).join('')}</div><div class="row"><span>ট্যাব লুকান<small>অন থাকলে শুধু মেনু বোতাম দেখাবে</small></span><button class="sw ${D.mini?'on':''}" role="switch" aria-checked="${!!D.mini}" onclick="D.mini=!D.mini;keepTabs()">${D.mini?'অন':'অফ'}</button></div>${D.mini?menuSet():''}<small>নাম বদলান, উপরে-নিচে সরান বা অন/অফ করুন। নিচের বারে বাম থেকে ডানে এই ক্রমেই দেখাবে।</small>${tabs().map((t,n)=>`<div class="row"><span><input style="width:100%" aria-label="ট্যাবের নাম" maxlength="12" value="${esc(t.name)}" onchange="rename(${n},this.value)"></span><button onclick="up(${n})" aria-label="উপরে" ${n?'':'disabled'}>▲</button><button class="sw ${t.off?'':'on'}" role="switch" aria-checked="${!t.off}" aria-label="${esc(t.name)}" onclick="hide(${n})">${t.off?'অফ':'অন'}</button></div>${detail(t,n)}`).join('')}`:`<h2>সেটিং</h2><button style="width:100%;text-align:left" onclick="sub=true;show()">ট্যাব সেটিং</button><button style="width:100%;text-align:left;margin-top:8px" onclick="sub='acc';show()">অ্যাকাউন্ট</button>`;
+V.set=()=>sub?`<button onclick="sub=false;show()">ফিরে যান</button><h2>ট্যাব সেটিং</h2><button style="width:100%;text-align:left" onclick="sub=2;show()">অবস্থান</button><div class="row"><span>ট্রান্সপারেন্ট<small>অন থাকলে শুধু ট্যাবগুলো দেখা যাবে, বাকি অংশ স্বচ্ছ হবে</small></span><button class="sw ${D.clear?'on':''}" role="switch" aria-checked="${!!D.clear}" onclick="D.clear=!D.clear;keepTabs()">${D.clear?'অন':'অফ'}</button></div>${allSet()}<div class="row"><span>ট্যাব লুকান<small>অন থাকলে শুধু মেনু বোতাম দেখাবে</small></span><button class="sw ${D.mini?'on':''}" role="switch" aria-checked="${!!D.mini}" onclick="D.mini=!D.mini;keepTabs()">${D.mini?'অন':'অফ'}</button></div>${D.mini?menuSet():''}<small>নাম বদলান, উপরে-নিচে সরান বা অন/অফ করুন। নিচের বারে বাম থেকে ডানে এই ক্রমেই দেখাবে।</small>${tabs().map((t,n)=>`<div class="row"><span><input style="width:100%" aria-label="ট্যাবের নাম" maxlength="12" value="${esc(t.name)}" onchange="rename(${n},this.value)"></span><button onclick="up(${n})" aria-label="উপরে" ${n?'':'disabled'}>▲</button><button class="sw ${t.off?'':'on'}" role="switch" aria-checked="${!t.off}" aria-label="${esc(t.name)}" onclick="hide(${n})">${t.off?'অফ':'অন'}</button></div>${detail(t,n)}`).join('')}`:`<h2>সেটিং</h2><button style="width:100%;text-align:left" onclick="sub=true;show()">ট্যাব সেটিং</button><button style="width:100%;text-align:left;margin-top:8px" onclick="sub='acc';show()">অ্যাকাউন্ট</button>`;
 function keepTabs(){save();show();say('ট্যাব সেটিং সেভ হয়েছে।')}
 function rename(n,v){tabs()[n].name=v.trim()||NAMES[tabs()[n].k];keepTabs()}
 function up(n){const a=tabs();[a[n-1],a[n]]=[a[n],a[n-1]];keepTabs()}
@@ -321,8 +323,21 @@ const tabImg=t=>t&&String(t.img||'').startsWith('data:image/')?`<img src="${esc(
 function setTabImg(n,f){if(!f)return;shrink(f,d=>{const t=tabs()[n];opened=t.k;t.img=d;keepTabs()})}
 function delTabImg(n){const t=tabs()[n];opened=t.k;delete t.img;keepTabs()}
 function sty(n,k,v){const t=tabs()[n];opened=t.k;if(k)(t.st=t.st||{})[k]=v;else delete t.st;keepTabs()}
+// সব ট্যাব একসাথে: একটি বদলালে আলাদা করে দেওয়া পুরোনো মানটি সরে যায়
+function allSty(k,v){(D.all=D.all||{})[k]=v;tabs().forEach(t=>{if(t.st)delete t.st[k]});keepTabs()}
+function allReset(){if(!twice('allsty'))return;delete D.all;delete D.shape;tabs().forEach(t=>delete t.st);keepTabs()}
+function allSet(){
+ const a=D.all||{};
+ const color=(k,l,d)=>`<label class="row"><span>${l}</span><input type="color" value="${esc(a[k]||d)}" onchange="allSty('${k}',this.value)"></label>`;
+ const grid=(o,cur,fn)=>`<div class="grid">${o.map(([v,l])=>`<button class="${cur==v?'p':''}" onclick="${fn(v)}">${l}</button>`).join('')}</div>`;
+ return `<div style="border:2px solid var(--red);border-radius:12px;padding:4px 12px 12px;margin:12px 0"><h2>সব ট্যাব একসাথে বদলান</h2>${color('c','লেখার রং','#636b76')}${color('bg','ব্যাকগ্রাউন্ড রং','#ffffff')}${color('sel','সিলেকশন রং','#a3172b')}
+ <h2>আকার</h2>${grid([['round','রাউন্ড'],['square','চারকোনা'],['normal','নরমাল']],D.shape||'normal',v=>`D.shape='${v}';keepTabs()`)}
+ <h2>ট্যাবের সাইজ</h2>${grid([[44,'ছোট'],[54,'মাঝারি'],[66,'বড়'],[78,'খুব বড়']],a.h||'',v=>`allSty('h',${v})`)}
+ <h2>লেখার সাইজ</h2>${grid([12,14,16,18,20].map(v=>[v,bn(v)]),a.fs||'',v=>`allSty('fs',${v})`)}
+ <button style="width:100%;margin-top:10px" onclick="allReset()">সব আগের মতো করুন</button></div>`;
+}
 function look(k){
- const s=(tabs().find(t=>t.k==k)||{}).st;if(!s)return '';
+ const s={...D.all,...(tabs().find(t=>t.k==k)||{}).st};if(!Object.keys(s).length)return '';
  const c=k==tab?s.sel||'':s.c||'';
  return esc([c&&'color:'+c,k==tab&&s.sel&&'box-shadow:inset 0 3px '+s.sel,s.bg&&'background:'+s.bg,s.font&&`font-family:'${s.font}'`,s.al&&'text-align:'+s.al,s.b&&'font-weight:'+s.b,s.fs&&'font-size:'+s.fs+'px',s.h&&'min-height:'+s.h+'px'].filter(Boolean).join(';'));
 }
@@ -352,7 +367,8 @@ function pageSet(){
  const pick=(k,l,o,d)=>`<label class="row"><span>${l}</span><select onchange="setPg('${k}',this.value)">${o.map(([v,x])=>`<option value="${v}" ${v==(p[k]||d)?'selected':''}>${x}</option>`).join('')}</select></label>`;
  return `<button onclick="sub=false;show()">ফিরে যান</button><h2>পেজ সেটিং</h2>${color('bg','পেজের রং')}${color('card','বক্স ও বোতামের রং')}${color('ink','লেখার রং')}${pick('font','লেখার স্টাইল',FONTS,'Hind Siliguri')}${pick('fs','লেখার সাইজ',[14,16,18,20,22].map(v=>[v,bn(v)]),16)}<button onclick="setPg()">আগের মতো করুন</button>`;
 }
-let draft=null,pics=[],picsFor,lastBill=0;
+let draft=null,pics=[],picsFor,lastBill=0,pview='add';
+function pTab(v){pview=v;for(const k of['add','list']){$('p_'+k).style.display=k==v?'':'none';$('pb_'+k).className=k==v?'p':''}say('');scrollTo(0,0)}
 const grades=()=>D.grades||['A গ্রেড','B গ্রেড','C গ্রেড'];
 function gradeReport(t){
  const g={};t.forEach(x=>x.lines.forEach(l=>{if(l.price==null)return;const a=g[l.grade||'গ্রেড নেই']=g[l.grade||'গ্রেড নেই']||[0,0];a[0]+=l.price*l.n;a[1]+=l.gain||0}));
@@ -696,7 +712,7 @@ function keep(){
  const before=D.items.slice(),x=D.items.findIndex(i=>i.id==o.id);x<0?D.items.push(o):D.items[x]=o;
  if(!save()){D.items=before;return}
  Object.keys(cart).forEach(k=>{if(k.split(':')[0]==o.id)delete cart[k]});
- edit=null;draft=null;picsFor=undefined;show();say('পণ্য সেভ হয়েছে।');
+ if(edit)pview='list';edit=null;draft=null;picsFor=undefined;show();scrollTo(0,0);say('পণ্য সেভ হয়েছে।');
 }
 function copyGrade(){const i=item(edit);draft={...i,grade:'',gradeOn:true,stock:''};edit=null;picsFor=undefined;show();scrollTo(0,0);say('নতুন গ্রেড বাছুন, দাম ও স্টক দিয়ে সেভ করুন।')}
 function setPic(n,f){
@@ -706,7 +722,7 @@ function setPic(n,f){
  img.onload=()=>{const z=Math.min(1,360/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=img.width*z;c.height=img.height*z;c.getContext('2d').drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(url);put(c.toDataURL('image/jpeg',.65))};
  img.onerror=()=>say('ছবিটি খোলা যায়নি।');img.src=url;
 }
-function drop(){if(!twice('d'+edit))return;D.items=D.items.filter(i=>i.id!=edit);Object.keys(cart).forEach(k=>{if(k.split(':')[0]==edit)delete cart[k]});edit=null;picsFor=undefined;save();show();say('মুছে ফেলা হয়েছে।')}
+function drop(){if(!twice('d'+edit))return;D.items=D.items.filter(i=>i.id!=edit);Object.keys(cart).forEach(k=>{if(k.split(':')[0]==edit)delete cart[k]});edit=null;picsFor=undefined;pview='list';save();show();say('মুছে ফেলা হয়েছে।')}
 function buyOne(i,n,price,from,newMrp){
  let t=Date.now();while((D.buys||[]).some(b=>b.t==t))t++;
  (D.buys=D.buys||[]).push({t,id:i.id,name:i.name,n,price,old:i.cost,from});
@@ -986,7 +1002,7 @@ document.addEventListener('input',()=>webSync());
 /* পণ্যের ফর্ম: প্রতিটি অংশ আলাদা রঙের বাক্সে */
 function boxForm(){
  if(tab!='stock'||!$('sval')||$('v').querySelector('.sec'))return;
- const v=$('v'),top=e=>{while(e&&e.parentNode!==v)e=e.parentNode;return e};
+ const v=$('p_add')||$('v'),top=e=>{while(e&&e.parentNode!==v)e=e.parentNode;return e};
  const head=id=>{let e=top($(id));while(e&&e.tagName!='H2')e=e.previousElementSibling;return e};
  const save=top(v.querySelector('button[onclick="keep()"]'));
  const parts=[[top($('n')),'পণ্যের পরিচয়','#e8f1ff'],[top($('u1')),'একক','#fff0dc'],[top($('byt')),'টাকার অপশন','#f3e8ff'],[head('bval'),'','#ffe4e4'],[head('sval'),'','#e3f6e5'],[head('mval'),'','#fff9cc'],[top($('wq')),'অনলাইনে দেখানো','#dff6f8'],[head('kval'),'','#ffe6f1'],[head('u2p')&&null,'','']].filter(p=>p[0]);
@@ -1009,7 +1025,7 @@ sell=()=>{const old=new Set(D.sales);sellNoPrint();const x=D.sales.find(r=>!old.
 const DRAFT='mudi_draft';
 const allInputs=()=>[...document.querySelectorAll('#v input:not([type=file]),#v textarea,#v select')];
 function saveDraft(){
- const st={at:Date.now(),tab,bill,buyView,sub,edit,q,deco,cart,billWho,bcart,supWho,bpaid,split,pics,picsFor,draft,billing,bv,be,asc,lastBill,kept,y:scrollY,
+ const st={at:Date.now(),pview,tab,bill,buyView,sub,edit,q,deco,cart,billWho,bcart,supWho,bpaid,split,pics,picsFor,draft,billing,bv,be,asc,lastBill,kept,y:scrollY,
   f:allInputs().map((e,n)=>({id:e.id,n,v:e.value,c:e.checked,auto:e.dataset.auto||'',typed:e.dataset.typed||''})),
   open:[...document.querySelectorAll('#v details')].map(d=>d.open),
   box:[...document.querySelectorAll('#v [id$="box"]')].map(b=>[b.id,b.style.display])};
@@ -1020,7 +1036,7 @@ function loadDraft(){
  if(!s||Date.now()-s.at>12*3600e3)return startDraft();
  try{
   ({tab,bill,buyView,sub,edit,q,deco,cart,billWho,bcart,supWho,bpaid,billing,bv,be,asc,lastBill,draft}=s);
-  Object.assign(split,s.split);Object.assign(kept,s.kept||{});
+  pview=s.pview||'add';Object.assign(split,s.split);Object.assign(kept,s.kept||{});
   if(s.pics){pics=s.pics;picsFor=s.picsFor}
   show();
  }catch(e){localStorage.removeItem(DRAFT);return startDraft()}
