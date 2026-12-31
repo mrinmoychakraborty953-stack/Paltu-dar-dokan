@@ -96,7 +96,10 @@ function mode(){$('send').textContent=B.send.t||(pickup()?'এই পণ্য�
 function dueMark(){const d=only&&pickup();$('sum').classList.toggle('due',d);$('due').hidden=!d}
 function openFm(){if(!picked().length)return $('msg').textContent='অন্তত একটি পণ্যের পরিমাণ লিখুন।';$('fmsg').textContent='';$('save').disabled=false;$('fm').hidden=false}
 function shutFm(){$('fm').hidden=true}
-const picked=()=>rows.map((p,i)=>({...p,n:num($('q'+i).value)})).filter(p=>p.n>0);
+// টাকার সর্বনিম্ন সীমা: যে এককেই লেখা হোক, এর নিচে হলে ধরা হবে না
+const under=(p,n)=>!!(p.byTk&&p.minTk>0&&n>0&&p.price*n<p.minTk-.005);
+const minMsg=p=>'কমপক্ষে '+cash(cur,bn(p.minTk))+'র নিতে হবে।';
+const picked=()=>rows.map((p,i)=>({...p,n:num($('q'+i).value)})).filter(p=>p.n>0&&!under(p,p.n));
 const total=()=>Math.round(picked().reduce((a,p)=>a+p.price*p.n,0)*100)/100;
 function paint(l){
  const set=(v,q,p)=>{if(/^#[0-9a-f]{6}$/i.test(v||''))document.querySelectorAll(q).forEach(e=>e.style[p]=v)};
@@ -216,7 +219,7 @@ function setUnit(i,n){
 }
 function byMoney(i){const a=num($('m'+i).value),p=rows[i];const low=a>0&&a<(p.minTk||0);$('pw').textContent=low?'কমপক্ষে '+bn(p.minTk)+' টাকার নিতে হবে।':'';$('q'+i).value=!low&&a>0&&p.price>0?bnd(tidy(a/p.price,p.price)):'';sum()}
 function quick(i,a){$('m'+i).value=bnd(a);byMoney(i)}
-function byQty(i){const m=$('m'+i),n=num($('q'+i).value);if(m)m.value=n>0?bnd(Math.round(n*rows[i].price*100)/100):'';sum()}
+function byQty(i){const m=$('m'+i),n=num($('q'+i).value);if(m)m.value=n>0?bnd(Math.round(n*rows[i].price*100)/100):'';$('pw').textContent=under(rows[i],n)?minMsg(rows[i]):'';sum()}
 let vq=null;
 const norm=s=>String(s??'').normalize('NFD').toLowerCase().replace(/য\u09bc/g,'y').replace(/[\u09bc\u0981]/g,'').replace(/ী/g,'ি').replace(/ূ/g,'ু').replace(/ঈ/g,'ই').replace(/ঊ/g,'উ').replace(/[ষশ]/g,'স').replace(/ণ/g,'ন').replace(/য/g,'জ').replace(/ড/g,'র').replace(/ং/g,'ঙ').replace(/ৎ/g,'ত').replace(/[।,.?!()\-]/g,' ').replace(/\s+/g,' ').trim();
 const FILL=new Set('দাও দেন দিন দিবেন চাই লাগবে আছে কি খুঁজুন খোঁজ খোঁজো দেখাও দেখান আমাকে আমার একটা একটি টা টি এক দুই তিন চার পাঁচ হাফ আধা কেজি কিলো গ্রাম লিটার পিস প্যাকেট টাকা টাকার please'.split(' ').map(norm));
@@ -243,7 +246,7 @@ function sum(){$('sum').textContent='মোট: '+cash(cur,bn(total()));update()
 // জড়ো করা পণ্য: এক লাইনে একটি করে
 function cartView(g){
  let c=$('cart');if(!c){c=document.createElement('div');c.id='cart';$('list').before(c)}
- c.innerHTML=only?'<b style="display:block;margin-bottom:6px">আপনার তালিকা</b>'+rows.map((p,i)=>({p,i,n:num($('q'+i).value)})).filter(x=>x.n>0).map((x,k)=>`<button type="button" class="line" onclick="view(${x.i})">${String(x.p.photo||'').startsWith('data:image/')?`<img src="${esc(x.p.photo)}" alt="">`:'<i>🛒</i>'}<span style="flex:1;min-width:0">${bn(k+1)}. ${esc(bnd(x.p.name))}<small>${bn(x.n)} ${esc(bnd(x.p.unit||''))}</small></span><b>${esc(cash(cur,bn(Math.round(x.p.price*x.n*100)/100)))}</b></button>`).join('')+'<small>পরিমাণ বদলাতে পণ্যের লাইনে চাপ দিন।</small>':'';
+ c.innerHTML=only?'<b style="display:block;margin-bottom:6px">আপনার তালিকা</b>'+rows.map((p,i)=>({p,i,n:num($('q'+i).value)})).filter(x=>x.n>0&&!under(x.p,x.n)).map((x,k)=>`<button type="button" class="line" onclick="view(${x.i})">${String(x.p.photo||'').startsWith('data:image/')?`<img src="${esc(x.p.photo)}" alt="">`:'<i>🛒</i>'}<span style="flex:1;min-width:0">${bn(k+1)}. ${esc(bnd(x.p.name))}<small>${bn(x.n)} ${esc(bnd(x.p.unit||''))}</small></span><b>${esc(cash(cur,bn(Math.round(x.p.price*x.n*100)/100)))}</b></button>`).join('')+'<small>পরিমাণ বদলাতে পণ্যের লাইনে চাপ দিন।</small>':'';
  $('list').style.display=$('find').style.display=only?'none':'';
  g.classList.toggle('backtip',only);
  dueMark();
@@ -253,7 +256,7 @@ function cartView(g){
 function update(){
  if(!$('gather'))return;
  const n=picked().length;
- rows.forEach((p,i)=>{const q=num($('q'+i).value),m=$('m'+i)?num($('m'+i).value):0;$('q'+i).parentNode.querySelectorAll('.qa').forEach(b=>b.classList.toggle('sel',+b.dataset.a==m));$('t'+i).textContent=q>0?'✓ '+bn(q)+' '+(p.unit||''):''});
+ rows.forEach((p,i)=>{const q=num($('q'+i).value),m=$('m'+i)?num($('m'+i).value):0;$('q'+i).parentNode.querySelectorAll('.qa').forEach(b=>b.classList.toggle('sel',+b.dataset.a==m));const t=$('t'+i),low=under(p,q);t.textContent=low?'⚠ '+minMsg(p):q>0?'✓ '+bn(q)+' '+(p.unit||''):'';t.style.color=low?'#c62828':''});
  if(only&&!n){only=false;rows.forEach((p,i)=>$('q'+i).closest('.r').hidden=false)}
  const g=$('gather'),label=only?'সব পণ্য দেখুন':B.gather.t||BDEF.gather.t;
  if(g.parentNode!==document.body)document.body.append(g);
