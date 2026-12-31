@@ -291,10 +291,21 @@ function near(names,said){
  const same=(x,y)=>y.startsWith(x)||(x.length>3&&dist(x,y)<=(x.length>5?2:1));
  return names.some(n=>{const m=norm(n);if(!m)return false;const t=m.split(' ');return m.replace(/ /g,'').includes(q.replace(/ /g,''))||w.every(x=>t.some(y=>same(x,y)))});
 }
+let mic=null;
+function micMsg(e){const c=e&&e.error;return({'not-allowed':'মাইক্রোফোনের অনুমতি দিন (ঠিকানার পাশের তালা চিহ্ন → অনুমতি)।','service-not-allowed':'এই অ্যাপ বা ব্রাউজারে ভয়েস চলে না। Chrome-এ https লিংক দিয়ে খুলুন।','network':'ভয়েসের জন্য ইন্টারনেট দরকার। নেট দেখে আবার চাপুন।','audio-capture':'মাইক পাওয়া যাচ্ছে না। অন্য অ্যাপ মাইক ব্যবহার করছে কিনা দেখুন।','language-not-supported':'ফোনে বাংলা ভয়েস চালু নেই। Google অ্যাপে বাংলা ভাষা যোগ করুন।'})[c]||'শোনা যায়নি। Chrome-এ খুলে আবার চেষ্টা করুন।'}
 function listen(found,done,fail){
- const R=window.SpeechRecognition||window.webkitSpeechRecognition,r=new R();r.lang='bn-BD';r.maxAlternatives=5;
- r.onresult=e=>{const a=[...e.results[0]].map(x=>x.transcript.replace(/[।.]+$/,'').trim());done(a.find(found)||a[0])};
- r.onerror=fail;r.onnomatch=fail;r.start();
+ const R=window.SpeechRecognition||window.webkitSpeechRecognition;
+ if(mic){mic.dead=true;try{mic.r.abort()}catch(e){}}
+ let heard=[],err=null,t1,t2;
+ const me={dead:false},end=()=>{if(me.dead)return;me.dead=true;clearTimeout(t1);clearTimeout(t2);if(heard.length)done(heard.find(found)||heard[0]);else fail(err)};
+ try{
+  const r=me.r=new R();mic=me;r.lang='bn-BD';r.maxAlternatives=5;r.interimResults=true;
+  r.onresult=e=>{const res=e.results[e.results.length-1],a=[...res].map(x=>x.transcript.replace(/[।.]+$/,'').trim()).filter(Boolean);if(a.length)heard=a;if(res.isFinal){end();try{r.stop()}catch(x){}}};
+  r.onerror=e=>{err=e;end()};r.onend=end;
+  r.start();
+  t1=setTimeout(()=>{try{r.stop()}catch(x){}},8000);
+  t2=setTimeout(()=>{end();try{r.abort()}catch(x){}},10000);
+ }catch(e){err={error:'service-not-allowed'};setTimeout(end)}
 }
 const namesOf=p=>[p.name,...String(p.aka||'').split(/[,،]/)].map(x=>String(x).trim());
 const hit=(i,v)=>namesOf(i).some(x=>starts(x,v))||(v===vq&&near(namesOf(i),v));
@@ -320,7 +331,7 @@ function saveWho(){
 function pickWho(n){billing=0;billWho=n;say('');show();if(n!==null)$('sq').focus()}
 function voice(){
  if(!(window.SpeechRecognition||window.webkitSpeechRecognition))return say('এই ব্রাউজারে ভয়েস সার্চ চলে না।');
- listen(t=>D.items.some(i=>near(namesOf(i),t)),t=>{if(!$('sq'))return;q=vq=t;$('sq').value=t;list();say('শুনেছি: '+t)},e=>say(e&&e.error=='not-allowed'?'মাইক্রোফোনের অনুমতি দিন।':'শোনা যায়নি, আবার চেষ্টা করুন।'));
+ listen(t=>D.items.some(i=>near(namesOf(i),t)),t=>{if(!$('sq'))return;q=vq=t;$('sq').value=t;list();say('শুনেছি: '+t)},e=>say(micMsg(e)));
  say('বলুন, শুনছি…');
 }
 const billForm=V.sell;
@@ -367,7 +378,7 @@ function oQty(k,v){const n=num(v);if(n>0)ocart[k]=n;else delete ocart[k];oDraw()
 function oMoney(k,v){const a=num(v),p=unit(k).u.price;if(a>0&&p>0){ocart[k]=a/p;oDraw()}}
 function oVoice(){
  if(!(window.SpeechRecognition||window.webkitSpeechRecognition))return say('এই ব্রাউজারে ভয়েস সার্চ চলে না।');
- listen(t=>D.items.some(i=>near(namesOf(i),t)),t=>{if(!$('osq'))return;oq=vq=t;$('osq').value=t;oGridDraw();say('শুনেছি: '+t)},e=>say(e&&e.error=='not-allowed'?'মাইক্রোফোনের অনুমতি দিন।':'শোনা যায়নি, আবার চেষ্টা করুন।'));
+ listen(t=>D.items.some(i=>near(namesOf(i),t)),t=>{if(!$('osq'))return;oq=vq=t;$('osq').value=t;oGridDraw();say('শুনেছি: '+t)},e=>say(micMsg(e)));
  say('বলুন, শুনছি…');
 }
 function oSuggest(){
