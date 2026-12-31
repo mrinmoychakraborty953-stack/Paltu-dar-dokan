@@ -261,14 +261,26 @@ function byMoney(i){const a=num($('m'+i).value),p=rows[i];const low=a>0&&a<(p.mi
 function quick(i,a){$('m'+i).value=bnd(a);byMoney(i)}
 function byQty(i){const m=$('m'+i),n=num($('q'+i).value);if(m)m.value=n>0?bnd(Math.round(n*rows[i].price*100)/100):'';sum()}
 let vq=null;
-const norm=s=>String(s??'').normalize('NFD').toLowerCase().replace(/য\u09bc/g,'y').replace(/[\u09bc\u0981]/g,'').replace(/ী/g,'ি').replace(/ূ/g,'ু').replace(/ঈ/g,'ই').replace(/ঊ/g,'উ').replace(/[ষশ]/g,'স').replace(/ণ/g,'ন').replace(/য/g,'জ').replace(/ড/g,'র').replace(/ং/g,'ঙ').replace(/ৎ/g,'ত').replace(/[।,.?!()\-]/g,' ').replace(/\s+/g,' ').trim();
+const norm=s=>String(s??'').replace(/[০-৯]/g,d=>'০১২৩৪৫৬৭৮৯'.indexOf(d)).normalize('NFD').toLowerCase().replace(/য\u09bc/g,'y').replace(/[\u09bc\u0981]/g,'').replace(/ী/g,'ি').replace(/ূ/g,'ু').replace(/ঈ/g,'ই').replace(/ঊ/g,'উ').replace(/[ষশ]/g,'স').replace(/ণ/g,'ন').replace(/য/g,'জ').replace(/ড/g,'র').replace(/ং/g,'ঙ').replace(/ৎ/g,'ত').replace(/[।,.?!()\-]/g,' ').replace(/\s+/g,' ').trim();
 const FILL=new Set('দাও দেন দিন দিবেন চাই লাগবে আছে কি খুঁজুন খোঁজ খোঁজো দেখাও দেখান আমাকে আমার একটা একটি টা টি এক দুই তিন চার পাঁচ হাফ আধা কেজি কিলো গ্রাম লিটার পিস প্যাকেট টাকা টাকার please'.split(' ').map(norm));
 function dist(a,b){let p=[...Array(b.length+1).keys()];for(let i=1;i<=a.length;i++){const c=[i];for(let j=1;j<=b.length;j++)c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]!=b[j-1]));p=c}return p[b.length]}
+const NUM=new Map('শূন্য এক দুই তিন চার পাঁচ ছয় সাত আট নয় দশ এগারো বারো তেরো চোদ্দ পনেরো ষোলো সতেরো আঠারো উনিশ বিশ একুশ বাইশ তেইশ চব্বিশ পঁচিশ ছাব্বিশ সাতাশ আটাশ ঊনত্রিশ ত্রিশ একত্রিশ বত্রিশ তেত্রিশ চৌত্রিশ পঁয়ত্রিশ ছত্রিশ সাঁইত্রিশ আটত্রিশ ঊনচল্লিশ চল্লিশ একচল্লিশ বিয়াল্লিশ তেতাল্লিশ চুয়াল্লিশ পঁয়তাল্লিশ ছেচল্লিশ সাতচল্লিশ আটচল্লিশ ঊনপঞ্চাশ পঞ্চাশ একান্ন বাহান্ন তিপ্পান্ন চুয়ান্ন পঞ্চান্ন ছাপ্পান্ন সাতান্ন আটান্ন ঊনষাট ষাট একষট্টি বাষট্টি তেষট্টি চৌষট্টি পঁয়ষট্টি ছেষট্টি সাতষট্টি আটষট্টি ঊনসত্তর সত্তর একাত্তর বাহাত্তর তিয়াত্তর চুয়াত্তর পঁচাত্তর ছিয়াত্তর সাতাত্তর আটাত্তর ঊনআশি আশি একাশি বিরাশি তিরাশি চুরাশি পঁচাশি ছিয়াশি সাতাশি আটাশি ঊননব্বই নব্বই একানব্বই বিরানব্বই তিরানব্বই চুরানব্বই পঁচানব্বই ছিয়ানব্বই সাতানব্বই আটানব্বই নিরানব্বই'.split(' ').map((w,i)=>[norm(w),i]));
+function toNum(t){const o=[];let open=false;for(const w of t.split(' ')){const h=w.match(/^(.*?)(স\u09c7\u09be|স|সত)$/),k=h?(h[1]?NUM.get(h[1]):1):undefined;
+ if(k>0&&k<10){o.push(String(k*100));open=true;continue}
+ const n=NUM.get(w);if(n!==undefined){if(open)o[o.length-1]=String(+o[o.length-1]+n);else o.push(String(n))}else o.push(w);open=false}return o.join(' ')}
+const SND={ক:'k',খ:'k',গ:'g',ঘ:'g',চ:'c',ছ:'c',জ:'j',ঝ:'j',ট:'t',ঠ:'t',ত:'t',থ:'t',ৎ:'t',ড:'d',ঢ:'d',দ:'d',ধ:'d',ন:'n',ণ:'n',ঙ:'n','ং':'n',প:'p',ফ:'f',ব:'b',ভ:'b',ম:'m',র:'r',ল:'l',শ:'s',ষ:'s',স:'s',হ:'h'};
+function sound(s){s=s.normalize('NFD').toLowerCase();
+ s=/[a-xz]/.test(s)?s.replace(/ph/g,'f').replace(/ch/g,'C').replace(/sh/g,'s').replace(/([bdgkt])h/g,'$1').replace(/c(?=[eiy])/g,'s').replace(/[cq]/g,'k').replace(/C/g,'c').replace(/z/g,'j').replace(/v/g,'b').replace(/x/g,'ks').replace(/[^bcdfghjklmnprst]/g,''):[...s.replace(/[ডঢ]\u09bc/g,'র')].map(c=>SND[c]||'').join('');
+ return s.replace(/d/g,'r').replace(/(.)\1+/g,'$1')}
+const split=s=>s.replace(/(\d)(?=[^\d ])/g,'$1 ').replace(/([^\d ])(?=\d)/g,'$1 ');
 function near(names,said){
- const all=norm(said).split(' '),kept=all.filter(w=>!FILL.has(w)&&!/^[0-9০-৯]+$/.test(w)),w=kept.length?kept:all,q=w.join(' ');
+ const all=split(toNum(norm(said))).split(' '),kept=all.filter(w=>!FILL.has(w)&&!/^\d+$/.test(w)),w=kept.length?kept:all,q=w.join(' ');
  if(!q)return false;
- const same=(x,y)=>y.startsWith(x)||(x.length>3&&dist(x,y)<=(x.length>5?2:1));
- return names.some(n=>{const m=norm(n);if(!m)return false;const t=m.split(' ');return m.replace(/ /g,'').includes(q.replace(/ /g,''))||w.every(x=>t.some(y=>same(x,y)))});
+ const nums=all.filter(x=>/^\d{2,}$/.test(x)),have=names.map(n=>split(norm(n))).join(' ').match(/\d{2,}/g);
+ if(nums.length&&have&&!nums.some(n=>have.includes(n)))return false;
+ const latin=x=>/[a-xz]/.test(x),same=(x,y)=>y.startsWith(x)||(x.length>3&&dist(x,y)<=(x.length>5?2:1))||(latin(x)!==latin(y)&&sound(x).length>1&&sound(x)===sound(y));
+ const list=names.map(n=>split(norm(n))).filter(Boolean),t=list.join(' ').split(' ');
+ return list.some(m=>m.replace(/ /g,'').includes(q.replace(/ /g,'')))||w.every(x=>t.some(y=>same(x,y)));
 }
 let mic=null;
 function micMsg(e){const c=e&&e.error;return({'not-allowed':'মাইক্রোফোনের অনুমতি দিন (ঠিকানার পাশের তালা চিহ্ন → অনুমতি)।','service-not-allowed':'এই অ্যাপ বা ব্রাউজারে ভয়েস চলে না। Chrome-এ https লিংক দিয়ে খুলুন।','network':'ভয়েসের জন্য ইন্টারনেট দরকার। নেট দেখে আবার চাপুন।','audio-capture':'মাইক পাওয়া যাচ্ছে না। অন্য অ্যাপ মাইক ব্যবহার করছে কিনা দেখুন।','language-not-supported':'ফোনে বাংলা ভয়েস চালু নেই। Google অ্যাপে বাংলা ভাষা যোগ করুন।'})[c]||'শোনা যায়নি। Chrome-এ খুলে আবার চেষ্টা করুন।'}
@@ -287,7 +299,7 @@ function listen(found,done,fail){
  }catch(e){err={error:'service-not-allowed'};setTimeout(end)}
 }
 const namesOf=p=>[p.name,...String(p.aka||'').split(/[,،]/)].map(x=>String(x).trim());
-function filter(){only=false;const q=$('sq').value.trim().normalize().toLowerCase();rows.forEach((p,i)=>$('q'+i).closest('.r').hidden=!(namesOf(p).some(x=>x.normalize().toLowerCase().startsWith(q))||($('sq').value===vq&&near(namesOf(p),vq))));update()}
+function filter(){only=false;const q=$('sq').value.trim().replace(/[০-৯]/g,d=>'০১২৩৪৫৬৭৮৯'.indexOf(d)).normalize().toLowerCase();rows.forEach((p,i)=>$('q'+i).closest('.r').hidden=!(namesOf(p).some(x=>x.replace(/[০-৯]/g,d=>'০১২৩৪৫৬৭৮৯'.indexOf(d)).normalize().toLowerCase().startsWith(q))||($('sq').value===vq&&near(namesOf(p),vq))));update()}
 function voice(){
  if(!(window.SpeechRecognition||window.webkitSpeechRecognition))return $('msg').textContent='এই ব্রাউজারে ভয়েস সার্চ চলে না।';
  listen(t=>rows.some(p=>near(namesOf(p),t)),t=>{$('sq').value=vq=t;filter();$('msg').textContent=rows.some(p=>near(namesOf(p),t))?'শুনেছি: '+t:'"'+t+'" পাওয়া যায়নি।'},e=>$('msg').textContent=micMsg(e));
