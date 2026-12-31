@@ -33,6 +33,14 @@ button{background:#a3172b;color:#fff;border:0}
 .r img,#pimg{transform:perspective(500px) rotateY(-12deg);box-shadow:6px 8px 14px #0005;border-radius:10px}
 .qa{padding:8px 12px;font:inherit;border:2px solid #1b7f3b!important;border-radius:8px;background:#1b7f3b!important;color:#fff!important}
 .qa.sel{background:#fff!important;color:#1b7f3b!important;font-weight:700}
+.line{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;text-align:left;background:#fff!important;color:#1d2433!important;border:1px solid #ddd;border-radius:8px;padding:10px;margin:0 0 6px;font:inherit}
+.line small{display:block;color:#1b7f3b;font-weight:700}.line b{white-space:nowrap}
+body.rq #cart{display:none}
+.backtip::after{content:'ব্যাকে ফিরুন';position:absolute;right:calc(100% + 10px);top:50%;transform:translateY(-50%);white-space:nowrap;background:#1d2433;color:#fff;font-size:15px;padding:8px 12px;border-radius:10px;animation:tip .5s ease-out}
+@keyframes tip{from{opacity:0;scale:.3}to{opacity:1;scale:1}}
+.hint{position:relative;overflow:visible}
+.hint::after{content:'👆';position:absolute;right:18px;bottom:-30px;font-size:40px;pointer-events:none;animation:tap .9s ease-in-out infinite}
+@keyframes tap{50%{transform:translateY(-14px) scale(.9)}}
 </style>
 </head>
 <body>
@@ -101,7 +109,7 @@ function gather(){
  only=!only;$('sq').value='';
  rows.forEach((p,i)=>$('q'+i).closest('.r').hidden=only&&!(num($('q'+i).value)>0));
  update();
- $('msg').textContent='';if(only)$('list').scrollIntoView({behavior:'smooth'});
+ $('msg').textContent='';if(only)$('cart').scrollIntoView({behavior:'smooth'});
 }
 function contact(d){
  $('addr2').textContent=d.addr?'📍 '+bnd(d.addr):'';
@@ -185,6 +193,15 @@ function voice(){
  $('msg').textContent='বলুন, শুনছি…';
 }
 function sum(){$('sum').textContent='মোট: '+cash(cur,bn(total()));update()}
+// জড়ো করা পণ্য: এক লাইনে একটি করে
+function cartView(g){
+ let c=$('cart');if(!c){c=document.createElement('div');c.id='cart';$('list').before(c)}
+ c.innerHTML=only?'<b style="display:block;margin-bottom:6px">আপনার তালিকা</b>'+rows.map((p,i)=>({p,i,n:num($('q'+i).value)})).filter(x=>x.n>0).map((x,k)=>`<button type="button" class="line" onclick="view(${x.i})"><span>${bn(k+1)}. ${esc(bnd(x.p.name))}<small>${bn(x.n)} ${esc(bnd(x.p.unit||''))}</small></span><b>${esc(cash(cur,bn(Math.round(x.p.price*x.n*100)/100)))}</b></button>`).join('')+'<small>পরিমাণ বদলাতে পণ্যের লাইনে চাপ দিন।</small>':'';
+ $('list').style.display=$('find').style.display=only?'none':'';
+ g.classList.toggle('backtip',only);
+ const send=$('send'),was=send.classList.contains('hint');send.classList.toggle('hint',only);
+ if(only&&!was&&send.animate)send.animate([{transform:'scale(.6)'},{transform:'scale(1.08)'},{transform:'scale(1)'}],{duration:500});
+}
 function update(){
  if(!$('gather'))return;
  const n=picked().length;
@@ -197,6 +214,7 @@ function update(){
   g.hidden=!n;
   if(n!=lastCount){lastCount=n;if(n&&g.animate)g.animate([{transform:'scale(.3)'},{transform:'scale(1.35)'},{transform:'scale(1)'}],{duration:450,easing:'ease-out'})}
  for(const[id,k,t]of[['pg','gather',B.gather.t||BDEF.gather.t],['ps','send',B.send.t||'এই পণ্যগুলো একসাথে প্যাকিং এর অনুরোধ পাঠান']]){const e=$(id),b=B[k];e.textContent=t;e.hidden=!b.on||!n;Object.assign(e.style,{background:b.bg,color:b.c,borderRadius:(+b.r||0)+'px'})}
+ cartView(g);
  const show=n>0&&(only||!B.gather.on);
  $('form').hidden=!show;$('send').hidden=!show||!B.send.on;
 }
@@ -209,7 +227,7 @@ function view(i){
  $('ptext').innerHTML=info(p)+(p.desc?'<p style="white-space:pre-wrap">'+esc(bnd(p.desc))+'</p>':'');
  $('pbox').append(box);back=()=>{home.append(box);back=null};$('pm').hidden=false;
 }
-function popGo(send){shut();if(B.gather.on&&!only)gather();if(send)$('form').scrollIntoView({behavior:'smooth'});else $('list').scrollIntoView({behavior:'smooth'})}
+function popGo(send){shut();if(B.gather.on&&!only)gather();if(send)$('form').scrollIntoView({behavior:'smooth'});else (only?$('cart'):$('list')).scrollIntoView({behavior:'smooth'})}
 function shut(){if(back)back();$('pm').hidden=true;sum()}
 $('form').onsubmit=async e=>{
  e.preventDefault();
@@ -220,7 +238,7 @@ $('form').onsubmit=async e=>{
   const r=await fetch(DB+'/shop/orders.json',{method:'POST',body:JSON.stringify({name:$('name').value.trim(),phone:end($('phone').value.trim()),items:items.slice(0,2000),amt:total(),lines:list.map(p=>({id:p.id,k:p.k,n:p.n})),t:Date.now()})});
   if(!r.ok)throw 0;
   const sent={t:Date.now(),items:list.map(p=>p.name+' × '+bn(p.n)+' '+(p.unit||'')).join('\n').slice(0,2000),amt:total(),cur},key=phoneKey($('phone').value);reqs().push({...sent,phone:key,done:false});found=null;keepReqs();drawReqs();const booked=pickup();
-  $('form').reset();try{localStorage.removeItem(DKEY())}catch(x){}$('form').hidden=$('find').hidden=true;$('list').innerHTML='';$('gather').hidden=$('send').hidden=true;
+  $('form').reset();only=false;if($('cart'))$('cart').innerHTML='';$('list').style.display='';$('send').classList.remove('hint');try{localStorage.removeItem(DKEY())}catch(x){}$('form').hidden=$('find').hidden=true;$('list').innerHTML='';$('gather').hidden=$('send').hidden=true;
   $('msg').textContent=booked?'আপনার পণ্য বুক হয়েছে। দোকান প্যাক করে রাখবে, সময়মতো এসে নিয়ে যান।':'আপনার অর্ডার পাঠানো হয়েছে। দোকান থেকে যোগাযোগ করা হবে।';
  }catch(x){$('msg').textContent='অর্ডার পাঠানো যায়নি। আবার চেষ্টা করুন।';$('send').disabled=false}
 };
