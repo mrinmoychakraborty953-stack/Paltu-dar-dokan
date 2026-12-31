@@ -203,10 +203,8 @@ buy(){
  <button class="p" style="width:100%" onclick="buy()">কেনা সেভ করুন</button>${D.items.length?'':'<small>আগে “পণ্য” ট্যাবে পণ্য যোগ করুন।</small>'}
  <h2>কেনার তালিকা</h2>${b.slice().reverse().map(x=>`<div class="row"><span>${esc(x.name)} × ${bn(x.n)}<small>${new Date(x.t).toLocaleDateString('bn-BD')} ${esc(x.from)}</small></span><b>${tk(x.n*x.price)}</b><button onclick="unbuy(${x.t})">বাতিল</button></div>`).join('')||'<small>এখনো কোনো কেনা লেখা হয়নি।</small>'}`},
 due(){
- const c=Object.entries(D.cust);
- return `<h2>মোট বাকি ${tk(c.reduce((s,x)=>s+x[1],0))}</h2><input id="cn" placeholder="ক্রেতার নাম"><input id="ca" inputmode="decimal" placeholder="টাকা">
- <button onclick="due(1)">বাকি যোগ করুন</button> <button class="p" onclick="due(-1)">টাকা জমা নিন</button>
- ${c.map(([n,a])=>`<div class="row"><span>${esc(n)}</span><b>${tk(a)}</b></div>`).join('')}`},
+  const c=dueList();
+  return `<h2>মোট বাকি ${tk(c.reduce((s,x)=>s+x[1],0))}</h2>${c.map(([n,a],k)=>`<div class="row"><span>${esc(n)}<small>বাকি ${tk(a)}</small></span><input id="dp${k}" inputmode="decimal" placeholder="টাকা" style="width:90px"><button class="p" onclick="payDue(${k})">জমা</button></div>`).join('')||'<small>কারো কাছে বাকি নেই।</small>'}`},
 report(){
  const[from,to]=repRange(),end=addDays(to,1),inR=x=>x.t>=from&&x.t<end;
  const t=D.sales.filter(inR),one=from.getTime()==to.getTime(),bd=d=>d.toLocaleDateString('bn-BD');
@@ -239,13 +237,6 @@ const subBox=(g,k,h)=>`<div id="${g}_${k}" style="${pv[g]==k?'':'display:none'}"
 const payRow=(id,fn)=>`<div style="display:flex;gap:6px;margin-top:6px"><input id="${id}" inputmode="decimal" placeholder="জমা টাকা" style="min-width:0;flex:1"><button class="p" onclick="${fn}">জমা করুন</button></div>`;
 const paid=(list,name)=>(list||[]).filter(x=>x.name==name).slice(-3).reverse().map(x=>`<small>${new Date(x.t).toLocaleDateString('bn-BD')} জমা ${tk(x.amt)}</small>`).join('');
 const dueMarkOf=(d,l)=>`<b style="float:right;color:${d>0?'#c62828':'#1b7f3b'}">${d>0?l+' '+tk(d):d<0?'অগ্রিম '+tk(-d):'বাকি নেই'}</b>`;
-function payPerson(n){
- const name=allPeople()[n].name,a=num($('cp'+n).value),d=r2(D.cust[name]||0);
- if(a<=0)return say('জমা টাকা লিখুন।');
- if(a>d)return say('বাকির চেয়ে বেশি লেখা হয়েছে। বাকি '+tk(d));
- D.cust[name]=r2(d-a);(D.custPay=D.custPay||[]).push({t:Date.now(),name,amt:a});
- save();show();say(name+': জমা হয়েছে। বাকি রইল '+tk(D.cust[name]));
-}
 V.people=()=>`${subTabs('people','➕ নতুন ক্রেতা যুক্ত করুন','📋 ক্রেতাদের তালিকা দেখুন',allPeople().length)}${subBox('people','add',`<h2>ক্রেতা যোগ বা বদলান</h2><input id="pn" placeholder="ক্রেতার নাম"><input id="pp" type="tel" placeholder="মোবাইল নম্বর"><input id="pa" placeholder="ঠিকানা">
  <button class="p" style="width:100%" onclick="savePerson()">ক্রেতা সেভ করুন</button>`)}
  ${subBox('people','list',`<h2>সব ক্রেতা</h2>${allPeople().map((p,n)=>{
@@ -253,7 +244,7 @@ V.people=()=>`${subTabs('people','➕ নতুন ক্রেতা যুক�
   const only=!sales.length&&!orders.length&&!D.cust[p.name];
   const phone=p.phone||(orders.find(x=>x.phone)||{}).phone||'';
   const d=r2(D.cust[p.name]||0);
-  return `<div class="row"><span style="flex-basis:100%"><b>${esc(p.name)}</b> ${dueMarkOf(d,'বাকি')}${d>0?payRow('cp'+n,`payPerson(${n})`):''}${paid(D.custPay,p.name)}<small>${[phone,p.addr].filter(Boolean).map(esc).join(' · ')}</small><small>কিনেছেন ${tk(sales.reduce((a,x)=>a+x.total,0))} · অর্ডার ${bn(orders.length)}</small></span><button onclick="editPerson(${n})">বদলান</button>${only?`<button onclick="dropPerson(${n})" aria-label="মুছুন">✕</button>`:''}</div>`}).join('')||'<small>এখনো কোনো ক্রেতা নেই।</small>'}`)}`;
+  return `<div class="row"><span style="flex-basis:100%"><b>${esc(p.name)}</b> ${dueMarkOf(d,'বাকি')}${paid(D.custPay,p.name)}<small>${[phone,p.addr].filter(Boolean).map(esc).join(' · ')}</small><small>কিনেছেন ${tk(sales.reduce((a,x)=>a+x.total,0))} · অর্ডার ${bn(orders.length)}</small></span><button onclick="editPerson(${n})">বদলান</button>${only?`<button onclick="dropPerson(${n})" aria-label="মুছুন">✕</button>`:''}</div>`}).join('')||'<small>এখনো কোনো ক্রেতা নেই।</small>'}`)}`;
 function savePerson(){
  const name=$('pn').value.trim();
  if(!name)return say('ক্রেতার নাম লিখুন।');
@@ -970,10 +961,12 @@ function unbuy(t){
  if(i){i.stock=Math.round((i.stock-x.n)*1000)/1000;if(i.cost==x.price){i.cost=x.old;raise(i,-(x.up||0));if(x.mrps&&i.mrp==x.newMrp){i.mrp=x.mrps[0];(i.alt||[]).forEach((u,k)=>u.mrp=x.mrps[k+1]||0)}i.olds=(i.olds||[]).filter(o=>o.t!=x.t)}trim(i)}
  if(x.due&&D.supDue)D.supDue[x.from]=r2((D.supDue[x.from]||0)-x.due);D.buys=D.buys.filter(b=>b!=x);save();show();say('কেনা বাতিল হয়েছে।');
 }
-function due(sign){
- const n=$('cn').value.trim(),a=num($('ca').value);
- if(!n||a<=0)return say('নাম আর টাকা লিখুন।');
- D.cust[n]=(D.cust[n]||0)+sign*a;if(sign<0)(D.custPay=D.custPay||[]).push({t:Date.now(),name:n,amt:a});save();show();say('খাতায় লেখা হয়েছে।');
+const dueList=()=>Object.entries(D.cust).filter(x=>x[1]>0.001).sort((a,b)=>b[1]-a[1]);
+function payDue(k){
+  const[n,d]=dueList()[k],a=num($('dp'+k).value);
+  if(a<=0)return say('জমার টাকা লিখুন।');
+  if(a>d+0.001)return say('বাকির চেয়ে বেশি টাকা জমা নেওয়া যাবে না।');
+  D.cust[n]=Math.round((d-a)*100)/100;(D.custPay=D.custPay||[]).push({t:Date.now(),name:n,amt:a});save();show();say(n+': '+tk(a)+' জমা হয়েছে।');
 }
 function undo(t){
  if(!twice('u'+t))return;
