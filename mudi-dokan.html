@@ -321,15 +321,55 @@ V.order=()=>{
  const val=k=>`id="${k}" value="${esc(odraft[k]||'')}" oninput="odraft.${k}=this.value"`;
  return `<div style="display:flex;gap:8px;margin-bottom:10px">${tb('view','📋 অর্ডার দেখুন ('+bn(open.length)+')')}${tb('new','➕ নতুন অর্ডার নিন')}${tb('closed','✅ ক্লোজিং অর্ডার দেখুন ('+bn(shut.length)+')')}</div>
  ${box('view',`<h2>চলমান অর্ডার</h2>${list(open,'এখন কোনো চলমান অর্ডার নেই।')}`)}
- ${box('new',`<h2>নতুন অর্ডার</h2><input ${val('on')} placeholder="ক্রেতার নাম"><input type="tel" ${val('op')} placeholder="মোবাইল নম্বর (না দিলেও চলে)"><textarea id="oi" rows="3" oninput="odraft.oi=this.value" placeholder="কী কী লাগবে (যেমন: চাল ৫ কেজি, ডাল ১ কেজি)">${esc(odraft.oi||'')}</textarea><input inputmode="decimal" ${val('oa')} placeholder="আনুমানিক টাকা (না দিলেও চলে)">
- <button class="p" style="width:100%" onclick="addOrder()">অর্ডার সেভ করুন</button>`)}
+ ${box('new',`<h2>নতুন অর্ডার</h2><input ${val('on')} placeholder="ক্রেতার নাম" autocomplete="off" oninput="odraft.on=this.value;oSuggest()"><div id="owl"></div><input type="tel" ${val('op')} placeholder="মোবাইল নম্বর (না দিলেও চলে)">
+ <div class="sbar"><div style="display:flex;gap:8px;align-items:center"><input id="osq" placeholder="🔍 পণ্য খুঁজুন" value="${esc(oq)}" style="flex:1" oninput="oq=this.value;oGridDraw()"><button id="omic" onclick="oVoice()" aria-label="ভয়েস সার্চ" style="font-size:22px">🎤</button></div></div>
+ <div class="grid" id="olist" style="max-height:55vh;overflow-y:auto;padding:8px 4px 12px">${oGrid()}</div>
+ <h2>অর্ডারের পণ্য</h2><div id="ocart">${oCartHtml()}</div>
+ <textarea id="oi" rows="2" oninput="odraft.oi=this.value" placeholder="তালিকার বাইরে আর কিছু লাগলে লিখুন">${esc(odraft.oi||'')}</textarea><input inputmode="decimal" ${val('oa')} placeholder="আনুমানিক টাকা (না দিলে পণ্যের মোট বসবে)">
+ <button class="p" style="width:100%" onclick="addOrder()">অর্ডার সেভ করুন</button><button style="width:100%" onclick="addOrder(true)">সেভ করে বিল করুন</button>`)}
  ${box('closed',`<h2>ক্লোজিং অর্ডার</h2>${list(shut,'এখনো কোনো অর্ডার ক্লোজ হয়নি।')}`)}`;
 };
-function addOrder(){
- const name=$('on').value.trim(),items=$('oi').value.trim();
- if(!name||!items)return say('ক্রেতার নাম আর কী লাগবে লিখুন।');
- (D.orders=D.orders||[]).push({t:Date.now(),name,phone:$('op').value.trim(),items,amt:num($('oa').value)});
- odraft={};oview='view';save();show();say('অর্ডার সেভ হয়েছে।');
+// নতুন অর্ডার: বিলের মতো পণ্য বেছে নেওয়া
+const oKeys=()=>Object.keys(ocart).filter(k=>{const i=item(k.split(':')[0]),x=+k.split(':')[1]||0;return i&&(!x||(i.alt||[])[x-1])});
+const oTotal=()=>Math.round(oKeys().reduce((a,k)=>a+unit(k).u.price*ocart[k],0)*100)/100;
+function oGrid(){
+ return D.items.filter(i=>hit(i,oq)).map(i=>[0,1,2].filter(k=>!k||(i.alt||[])[k-1]).map(k=>{const key=String(i.id)+(k?':'+k:''),{u}=unit(key),n=ocart[key];
+  return `<button style="text-align:center${n?';border:3px solid #1b7f3b':''}" onclick="oAdd('${key}')">${pic((i.photos||[]).find(Boolean),96)||'<span style="font-size:48px">🛒</span>'}<br>${esc(i.name)}<small>${money(i.curOn,u.price)}${u.n?' / '+esc(u.n):''} · আছে ${bn(i.stock)} ${esc(i.unit||'')}</small>${n?`<small><b style="color:#1b7f3b">✓ ${esc(amount(n,u.n))}</b></small>`:''}</button>`}).join('')).join('')||'<small>কোনো পণ্য পাওয়া যায়নি।</small>';
+}
+function oCartHtml(){
+ const c=oKeys();
+ if(!c.length)return '<small>উপরের পণ্য চাপলে অর্ডারে যোগ হবে।</small>';
+ return c.map(k=>{const{i,u}=unit(k),n=ocart[k];return `<div class="row">${pic((i.photos||[]).find(Boolean),52)}<span>${esc(i.name)}<small>${money(i.curOn,u.price)} / ${esc(u.n||'একক')}</small><small><b>দিতে হবে: ${esc(amount(n,u.n))}</b></small>${i.curOn!==false?`<input inputmode="decimal" style="width:100%" placeholder="কত টাকার নেবেন" onchange="oMoney('${k}',this.value)">`:''}</span><input inputmode="decimal" aria-label="পরিমাণ" value="${r3(n)}" onchange="oQty('${k}',this.value)"><b>${money(i.curOn,u.price*n)}</b><button onclick="oQty('${k}',0)" aria-label="বাদ দিন">✕</button></div>`}).join('')+`<div class="row"><span>মোট</span><b>${tk(oTotal())}</b></div>`;
+}
+function oGridDraw(){const l=$('olist');if(!l)return;const y=l.scrollTop;l.innerHTML=oGrid();l.scrollTop=y}
+function oDraw(){oGridDraw();$('ocart').innerHTML=oCartHtml();say('')}
+function oAdd(k){ocart[k]=(ocart[k]||0)+1;oDraw()}
+function oQty(k,v){const n=num(v);if(n>0)ocart[k]=n;else delete ocart[k];oDraw()}
+function oMoney(k,v){const a=num(v),p=unit(k).u.price;if(a>0&&p>0){ocart[k]=a/p;oDraw()}}
+function oVoice(){
+ if(!(window.SpeechRecognition||window.webkitSpeechRecognition))return say('এই ব্রাউজারে ভয়েস সার্চ চলে না।');
+ listen(t=>D.items.some(i=>near(namesOf(i),t)),t=>{if(!$('osq'))return;oq=vq=t;$('osq').value=t;oGridDraw();say('শুনেছি: '+t)},e=>say(e&&e.error=='not-allowed'?'মাইক্রোফোনের অনুমতি দিন।':'শোনা যায়নি, আবার চেষ্টা করুন।'));
+ say('বলুন, শুনছি…');
+}
+function oSuggest(){
+ const v=(odraft.on||'').trim();
+ found=v?allPeople().filter(p=>starts(p.name,v)&&p.name!=v).slice(0,5):[];
+ $('owl').innerHTML=found.map((p,n)=>`<button style="width:100%;text-align:left" onclick="oPick(${n})">${esc(p.name)}<small>${esc(p.phone||'')} · বাকি ${tk(D.cust[p.name]||0)}</small></button>`).join('');
+}
+function oPick(n){const p=found[n];odraft.on=$('on').value=p.name;odraft.op=$('op').value=p.phone||'';$('owl').innerHTML=''}
+function addOrder(toBill){
+ const name=$('on').value.trim(),note=$('oi').value.trim(),keys=oKeys();
+ if(!name||!(note||keys.length))return say('ক্রেতার নাম লিখুন আর পণ্য বাছুন।');
+ if(toBill&&!keys.length)return say('বিল করতে উপরের তালিকা থেকে পণ্য বাছুন।');
+ if(toBill&&Object.keys(cart).length){if(!twice('ob'))return say('আগের অসম্পূর্ণ বিল মুছে যাবে। নিশ্চিত হলে আবার চাপুন।');cart={}}
+ const lines=keys.map(k=>{const[id,x]=k.split(':');return{id:item(id).id,k:+x||0,n:ocart[k]}});
+ const text=keys.map(k=>{const{i,u}=unit(k);return i.name+' '+amount(ocart[k],u.n)+' - '+money(i.curOn,u.price*ocart[k])});
+ if(note)text.push(note);
+ const t=Date.now();
+ (D.orders=D.orders||[]).push({t,name,phone:$('op').value.trim(),items:text.join('\n'),amt:num($('oa').value)||oTotal(),lines});
+ odraft={};ocart={};oq='';oview='view';save();
+ if(toBill)return billOrder(t);
+ show();say('অর্ডার সেভ হয়েছে।');
 }
 const isBooking=x=>String(x.items).includes('দোকান থেকে নেবেন');
 function tellBuyer(x,r){D.replies=D.replies||{};D.replies[x.key]=r;for(const k of Object.keys(D.replies).slice(0,-200))delete D.replies[k]}
@@ -416,7 +456,7 @@ function pageSet(){
  const pick=(k,l,o,d)=>`<label class="row"><span>${l}</span><select onchange="setPg('${k}',this.value)">${o.map(([v,x])=>`<option value="${v}" ${v==(p[k]||d)?'selected':''}>${x}</option>`).join('')}</select></label>`;
  return `<button onclick="sub=false;show()">ফিরে যান</button><h2>পেজ সেটিং</h2>${color('bg','পেজের রং')}${color('card','বক্স ও বোতামের রং')}${color('ink','লেখার রং')}${pick('font','লেখার স্টাইল',FONTS,'Hind Siliguri')}${pick('fs','লেখার সাইজ',[14,16,18,20,22].map(v=>[v,bn(v)]),16)}<button onclick="setPg()">আগের মতো করুন</button>`;
 }
-let draft=null,pics=[],picsFor,lastBill=0,pview='add',oview='view',odraft={};
+let draft=null,pics=[],picsFor,lastBill=0,pview='add',oview='view',odraft={},ocart={},oq='';
 function oTab(v){oview=v;for(const k of['view','new','closed']){$('o_'+k).style.display=k==v?'':'none';$('ob_'+k).className=k==v?'p':''}say('');scrollTo(0,0)}
 function pTab(v){pview=v;for(const k of['add','list']){$('p_'+k).style.display=k==v?'':'none';$('pb_'+k).className=k==v?'p':''}say('');scrollTo(0,0)}
 const grades=()=>D.grades||['A গ্রেড','B গ্রেড','C গ্রেড'];
@@ -1110,7 +1150,7 @@ sell=()=>{const old=new Set(D.sales);sellNoPrint();const x=D.sales.find(r=>!old.
 const DRAFT='mudi_draft';
 const allInputs=()=>[...document.querySelectorAll('#v input:not([type=file]),#v textarea,#v select')];
 function saveDraft(){
- const st={at:Date.now(),oview,odraft,pview,tab,bill,buyView,sub,edit,q,deco,cart,billWho,bcart,supWho,bpaid,split,pics,picsFor,draft,billing,bv,be,asc,lastBill,kept,y:scrollY,
+ const st={at:Date.now(),ocart,oq,oview,odraft,pview,tab,bill,buyView,sub,edit,q,deco,cart,billWho,bcart,supWho,bpaid,split,pics,picsFor,draft,billing,bv,be,asc,lastBill,kept,y:scrollY,
   f:allInputs().map((e,n)=>({id:e.id,n,v:e.value,c:e.checked,auto:e.dataset.auto||'',typed:e.dataset.typed||''})),
   open:[...document.querySelectorAll('#v details')].map(d=>d.open),
   box:[...document.querySelectorAll('#v [id$="box"]')].map(b=>[b.id,b.style.display])};
@@ -1121,7 +1161,7 @@ function loadDraft(){
  if(!s||Date.now()-s.at>12*3600e3)return startDraft();
  try{
   ({tab,bill,buyView,sub,edit,q,deco,cart,billWho,bcart,supWho,bpaid,billing,bv,be,asc,lastBill,draft}=s);
-  pview=s.pview||'add';oview=s.oview||'view';odraft=s.odraft||{};Object.assign(split,s.split);Object.assign(kept,s.kept||{});
+  pview=s.pview||'add';oview=s.oview||'view';ocart=s.ocart||{};oq=s.oq||'';odraft=s.odraft||{};Object.assign(split,s.split);Object.assign(kept,s.kept||{});
   if(s.pics){pics=s.pics;picsFor=s.picsFor}
   show();
  }catch(e){localStorage.removeItem(DRAFT);return startDraft()}
