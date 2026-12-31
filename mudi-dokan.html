@@ -180,12 +180,12 @@ const V={
 sell(){
  const c=Object.entries(cart);
  return `<div class="row"><span>ক্রেতা: <b>${esc(billWho||'নগদ ক্রেতা')}</b></span><button onclick="pickWho(null)">বদলান</button></div><div class="sbar"><div style="display:flex;gap:8px;align-items:center"><input id="sq" placeholder="পণ্য খুঁজুন" value="${esc(q)}" oninput="q=this.value;list()"><button id="mic" onclick="voice()" aria-label="ভয়েস সার্চ" style="font-size:20px">🎤</button></div><div class="grid hs" id="list"></div></div>
- <h2>বিল</h2>${qrBox()}${c.map(([k,n])=>{const{i,u}=unit(k);return `<div class="row">${pic((i.photos||[]).find(Boolean),52)}<span>${esc(i.name)}<small>${money(i.curOn,u.price)} / ${esc(u.n||'একক')}${u.old?' · পুরোনো দাম':''}</small><small><b>দিতে হবে: ${esc(amount(n,u.n))}</b></small>${i.curOn!==false?`<input inputmode="decimal" style="width:100%" placeholder="কত টাকার নেবেন" onchange="byMoney('${k}',this.value)">`:''}${off(u.mrp,u.price,n)?`<small>MRP ${money(i.curOn,u.mrp)} · ছাড় ${money(i.curOn,off(u.mrp,u.price,n))}</small>`:''}</span><input inputmode="decimal" aria-label="পরিমাণ" value="${Math.round(n*1000)/1000}" onchange="qty('${k}',this.value)"><b>${money(i.curOn,u.price*n)}</b><button onclick="qty('${k}',0)" aria-label="বাদ দিন">✕</button></div>`}).join('')||'<small>উপরের পণ্য চাপলে বিলে যোগ হবে।</small>'}
+ <h2>বিল</h2>${qrBox()}${c.map(([k,n])=>{const{i,u}=unit(k);return `<div class="row">${pic((i.photos||[]).find(Boolean),52)}<span>${esc(i.name)}<small>${money(i.curOn,u.price)} / ${esc(u.n||'একক')}${u.old?' · পুরোনো দাম':''}</small>${unitSel(k,i)}<small><b>দিতে হবে: ${esc(amount(n,u.n))}</b></small>${i.curOn!==false?`<input inputmode="decimal" style="width:100%" placeholder="কত টাকার নেবেন" onchange="byMoney('${k}',this.value)">`:''}${off(u.mrp,u.price,n)?`<small>MRP ${money(i.curOn,u.mrp)} · ছাড় ${money(i.curOn,off(u.mrp,u.price,n))}</small>`:''}</span><span style="display:flex;gap:4px;align-items:center;min-width:0"><button onclick="step('${k}',-1)" aria-label="এক কমান" style="width:40px">−</button><input inputmode="decimal" aria-label="পরিমাণ" data-k="${k}" style="text-align:center" value="${Math.round(n*1000)/1000}" onchange="qty('${k}',this.value)"><button onclick="step('${k}',1)" aria-label="এক বাড়ান" style="width:40px">+</button></span><b>${money(i.curOn,u.price*n)}</b><button onclick="qty('${k}',0)" aria-label="বাদ দিন">✕</button></div>`}).join('')||'<small>উপরের পণ্য চাপলে বিলে যোগ হবে।</small>'}
  ${cartOff()?`<div class="row"><span>MRP থেকে ছাড়</span><b>${tk(cartOff())}</b></div>`:''}
  <div class="row"><span>মোট</span><b>${tk(total())}</b></div>
  <input id="who" type="hidden" value="${esc(billWho||'')}">
  ${payBox('sell')}
- <button class="p" style="width:100%" onclick="sell()">বিক্রি সেভ করুন</button>`},
+ <button class="p" style="width:100%" onclick="sell()">বিক্রি সেভ করুন</button>${qrArea()}`},
 stock(){
  const e=item(edit)||draft||{};
  if(picsFor!==edit){pics=[...(e.photos||[])];picsFor=edit}
@@ -921,8 +921,13 @@ function show(){
  if(on){const a=on.offsetLeft,z=a+on.offsetWidth;if(a<nv.scrollLeft)nv.scrollLeft=a;else if(z>nv.scrollLeft+nv.clientWidth)nv.scrollLeft=z-nv.clientWidth}
 }
 function go(k){oview='view';pv={people:'list',sup:'list'};bill='';buyView='';tab=k;sub=false;edit=null;armed='';say('');show()}
-function keepForm(){const w=$('who').value,p=$('paid').value;show();$('who').value=w;$('paid').value=p}
-function add(id){cart[id]=(cart[id]||0)+1;say('');keepForm()}
+function keepForm(){const w=$('who').value,p=$('paid').value,x=$('list')?$('list').scrollLeft:0;show();$('who').value=w;$('paid').value=p;if($('list'))$('list').scrollLeft=x}
+function unitKeys(i){return[0,1,2].filter(k=>!k||(i.alt||[])[k-1]).flatMap(k=>[null,...(i.olds||[]).filter(o=>o.qty>=(k?i.alt[k-1].f:1))].map(o=>k||o?i.id+':'+k+(o?':'+o.t:''):String(i.id)))}
+function unitSel(k,i){const keys=unitKeys(i);if(!keys.includes(k))keys.push(k);return keys.length>1?`<select aria-label="${esc(i.name)} একক" style="width:100%" onchange="setUnit('${k}',this.value)">${keys.map(x=>{const v=unit(x).u;return `<option value="${x}" ${x==k?'selected':''}>${esc(v.n||'একক')} · ${money(i.curOn,v.price)}${x.split(':')[2]?' (পুরোনো দাম)':''}</option>`}).join('')}</select>`:''}
+function setUnit(a,b){if(a==b)return;cart=Object.fromEntries(Object.entries(cart).filter(([k])=>k!=b).map(([k,n])=>k==a?[b,n+(cart[b]||0)]:[k,n]));say('');keepForm();toLine(b)}
+function step(k,d){const n=r3(cart[k]+d);if(n>0)qty(k,n)}
+function toLine(k){const e=document.querySelector('#v input[data-k="'+k+'"]');if(!e)return;e.focus({preventScroll:true});e.select();e.closest('.row').scrollIntoView({block:'center'})}
+function add(id){cart[id]=(cart[id]||0)+1;say('');keepForm();toLine(id)}
 function qty(id,v){const n=num(v);if(n>0)cart[id]=n;else delete cart[id];keepForm()}
 function byMoney(k,v){const a=num(v);if(a<=0)return;cart[k]=a/unit(k).u.price;say('');keepForm()}
 function sell(){
@@ -1019,7 +1024,8 @@ if(typeof document.addEventListener=='function')document.addEventListener('visib
 addEventListener('scroll',()=>{const b=document.querySelector('.sbar');if(!b)return;const n=document.querySelector('nav.s-top:not(.mini)'),r=n&&n.getBoundingClientRect();b.style.top=(r&&r.top<5?r.bottom:0)+'px'},{passive:true});
 /* বিলের QR */
 const qrCfg=()=>D.qr||{};
-function qrBox(){setTimeout(drawQR);return `<label class="row"><span>বিলে QR কোড দেখান</span><input type="checkbox" style="width:26px;height:26px" ${qrCfg().on?'checked':''} onchange="D.qr={...qrCfg(),on:this.checked};save();show()"></label>${qrCfg().on?'<div id="qrb" style="text-align:center"></div>':''}`}
+function qrBox(){setTimeout(drawQR);return `<label class="row"><span>বিলে QR কোড দেখান</span><input type="checkbox" style="width:26px;height:26px" ${qrCfg().on?'checked':''} onchange="D.qr={...qrCfg(),on:this.checked};save();show()"></label>`}
+const qrArea=()=>qrCfg().on?'<div id="qrb" style="text-align:center;margin-top:12px"></div>':'';
 function drawQR(){
  const box=$('qrb');if(!box)return;const c=qrCfg(),v=$('paid')?$('paid').value.trim():'',amt=r2(split.sell.on&&v!==''?num(split.sell.o):v===''?total():num(v));
  box.innerHTML='';if(!c.img){box.textContent='সেটিং → QR কোড সেটিং-এ আপনার QR-এর ছবি দিন।';return}
